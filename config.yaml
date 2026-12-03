@@ -29,10 +29,22 @@ split:
   cv_splits: 5                  # TimeSeriesSplit на более ранних данных
   heating_season_months: [11, 12, 1, 2, 3]
 
+# Границы светофора подбирает train.py на валидации (out-of-fold) и сохраняет
+# в models/model.joblib и models/metrics.json.
 traffic_light:
-  target_recall: 0.80           # границы подбираются на валидации
-  yellow_from: null             # заполняется train.py, сохраняется в models/metrics.json
-  red_from: null
+  target_recall: 0.80           # красный: находим не меньше 80 % грязных смен
+  yellow_recall: 0.95           # жёлтый и красный вместе: не меньше 95 %
+
+model:
+  random_state: 42
+  exclude_features: []          # например [w_boundary_layer_height, night_boundary_layer_height]
+  # Небольшая сетка: полное переобучение должно укладываться в 5 минут
+  param_grid:
+    num_leaves: [7, 15, 31]
+    learning_rate: [0.03, 0.08]
+    min_child_samples: [20, 50]
+  n_estimators_max: 1000
+  early_stopping_rounds: 50
 
 # Точки прогноза. Координаты станции уточнить через OpenAQ /v3/locations/8876.
 points:

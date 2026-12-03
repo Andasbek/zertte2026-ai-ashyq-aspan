@@ -1,10 +1,14 @@
 """Загрузка настроек из config.yaml в корне репозитория."""
+import warnings
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# joblib/loky на Windows шумно предупреждает, если не может узнать число физических ядер
+warnings.filterwarnings("ignore", message="Could not find the number of physical cores")
 
 
 @lru_cache(maxsize=1)

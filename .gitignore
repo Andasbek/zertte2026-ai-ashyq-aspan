@@ -29,3 +29,9 @@ Thumbs.db
 
 # Streamlit
 .streamlit/secrets.toml
+models/*_demo_cams.*
+docs/figures/demo_cams/
+data/snapshot/*_demo_cams/
+
+# Локальные настройки Claude Code
+.claude/
