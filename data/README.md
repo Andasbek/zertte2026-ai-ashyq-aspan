@@ -13,6 +13,7 @@
 python src/download.py --only weather cams   # Open-Meteo, ключ не нужен (~10 с)
 python src/download.py --location-info 8876  # нужен OPENAQ_API_KEY в .env
 python src/download.py --find-stations       # станции PM2.5 в Алматы в OpenAQ
+python src/download.py --waqi                # текущий PM2.5 станций aqicn, нужен WAQI_TOKEN в .env
 python src/download.py                       # всё сразу
 ```
 
@@ -53,4 +54,11 @@ python -m pytest tests              # тесты подготовки и при�
 | PM2.5, станция 8876 | [OpenAQ](https://explore.openaq.org/locations/8876) | US Public Domain |
 | Погода | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0 |
 | Прогноз PM2.5 CAMS | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api), Copernicus Atmosphere Monitoring Service | CC BY 4.0; содержит данные Copernicus |
+| Текущий PM2.5 по районам | [aqicn.org](https://aqicn.org/) (World Air Quality Index Project) и исходные агентства мониторинга | бесплатный токен; при показе обязательна ссылка на aqicn и исходный источник |
 | PM2.5 по районам | [Almaty Air Initiative](https://dashboard.air.org.kz/) | по соглашению с фондом (TODO) |
+
+## aqicn: только текущие значения
+
+aqicn отдаёт по каждой станции только последнее значение, почасовой истории в API нет. Поэтому для признаков модели этот источник не годится: ей нужна история PM2.5 за 7 дней. На странице он показывает текущие значения по районам без прогноза.
+
+Для PM2.5 aqicn публикует не концентрацию, а индекс AQI. `download.aqi_to_pm25` переводит его обратно в мкг/м³ по таблице EPA, таблица задаётся в `config.yaml → waqi.aqi_breakpoints`. Граница 35,5 мкг/м³ (AQI 101) одинакова в таблицах 2012 и 2024 годов. Таблицы различаются только ниже: «хорошо» заканчивается на 9,0 или на 12,0 мкг/м³. Какой таблицей пользуется сам aqicn, нужно уточнить. Для сравнения с порогом проекта это не важно, но влияет на показанные числа в зелёной зоне.

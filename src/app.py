@@ -13,7 +13,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import load_config, path  # noqa: E402
 from predict import (describe_factor, forecast, get_inputs, load_bundle, model_path,  # noqa: E402
-                     snapshot_dir, target_options)
+                     pm_age_hours, snapshot_dir, target_options)
 from prepare import local_tz  # noqa: E402
 
 cfg = load_config()
@@ -50,9 +50,15 @@ def cached_online(point_id: str, demo: bool):
 
 
 @st.cache_data(show_spinner=False)
-def cached_snapshot(point_id: str, demo: bool):
+def cached_snapshot(point_id: str, demo: bool, version: float):
+    """version — время изменения файлов среза: новый срез сбрасывает кэш без перезапуска."""
     point = next(p for p in cfg["points"] if p["id"] == point_id)
     return get_inputs(point, "snapshot", demo)
+
+
+def snapshot_version(point_id: str, demo: bool) -> float:
+    d = snapshot_dir(point_id, demo)
+    return max((f.stat().st_mtime for f in d.glob("*") if f.is_file()), default=0.0)
 
 
 def load_metrics(demo: bool) -> dict:
@@ -89,7 +95,7 @@ if demo:
 
 try:
     with st.spinner("Загружаем данные…"):
-        data = cached_online(point["id"], demo) if mode == "online" else cached_snapshot(point["id"], demo)
+        data = cached_online(point["id"], demo) if mode == "online" else cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
     bundle = cached_bundle(demo)
 except Exception as exc:  # noqa: BLE001 — показываем любую ошибку загрузки понятным текстом
     st.error(f"Не удалось получить данные ({mode_label.lower()}): {exc}")
@@ -99,6 +105,12 @@ except Exception as exc:  # noqa: BLE001 — показываем любую о�
 
 mode_text = "🌐 Онлайн" if mode == "online" else "💾 Сохранённый срез"
 st.info(f"{mode_text} · данные на **{fmt_local(data.as_of_utc)}** (время Алматы) · источник PM2.5: {data.pm_source}")
+
+age = pm_age_hours(data)
+if age > cfg["forecast"]["max_pm_age_hours"]:
+    age_text = "нет данных" if age == float("inf") else f"{age:.0f} ч назад"
+    st.warning(f"Последнее измерение PM2.5 на точке прогноза: {age_text}. "
+               "Признаки истории PM2.5 неполные, поэтому прогноз менее надёжен.")
 
 last_pm = data.pm[data.pm.index <= data.as_of_utc].dropna()
 if len(last_pm):
@@ -180,6 +192,27 @@ now_rule = alt.Chart(pd.DataFrame({"x": [now_local]})).mark_rule(color="grey").e
 st.altair_chart(lines + rule + now_rule, use_container_width=True)
 st.caption(f"Красная пунктирная линия — порог {THRESHOLD} мкг/м³, серая вертикальная — момент данных.")
 
+# --------------------------------------------------------- текущие значения по районам
+
+st.subheader("Сейчас по районам")
+districts = data.districts
+if districts is not None and len(districts):
+    max_age = cfg["waqi"]["max_age_hours"]
+    d = districts.copy()
+    d_age = (pd.Timestamp(data.as_of_utc) - d["time_utc"]).dt.total_seconds() / 3600
+    d["Измерено"] = d["time_utc"].dt.tz_convert(local_tz()).dt.strftime("%d.%m %H:%M") +         d_age.map(lambda h: " (устарело)" if h > max_age else "")
+    d["Оценка"] = d["pm25_ugm3"].map(lambda v: "🔴 выше порога" if v > THRESHOLD else "🟢 ниже порога")
+    table = d.rename(columns={"name": "Станция", "pm25_ugm3": "PM2.5, мкг/м³", "pm25_aqi": "AQI"})
+    st.dataframe(table[["Станция", "PM2.5, мкг/м³", "AQI", "Оценка", "Измерено"]],
+                 hide_index=True, use_container_width=True)
+    st.caption("Только текущие значения станций aqicn, без прогноза. aqicn публикует индекс AQI; "
+               f"концентрация пересчитана по таблице EPA ({cfg['waqi']['aqi_breakpoints'].replace('epa_', '')}). "
+               "Прогноз модели дан для одной точки.")
+elif data.meta.get("districts_error"):
+    st.caption(f"Текущие значения по районам недоступны: {data.meta['districts_error']}")
+else:
+    st.caption("В этом срезе нет текущих значений по районам: срез сохранён без токена aqicn (WAQI_TOKEN).")
+
 # ------------------------------------------------------------------------ о модели
 
 with st.expander("О модели"):
@@ -221,4 +254,6 @@ with st.expander("О модели"):
 st.divider()
 st.caption("Данные: прогноз погоды и качества воздуха — [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), "
            "содержит данные Copernicus Atmosphere Monitoring Service; измерения PM2.5 — "
-           "[OpenAQ](https://openaq.org/). Проект Zertte Championship 2026.")
+           "[OpenAQ](https://openaq.org/); текущие значения по районам — "
+           "[World Air Quality Index Project (aqicn.org)](https://aqicn.org/) и исходные агентства мониторинга. "
+           "Проект Zertte Championship 2026.")

@@ -5,6 +5,7 @@
     python src/download.py --only weather cams  # только Open-Meteo, ключ не нужен
     python src/download.py --find-stations      # станции PM2.5 в Алматы в OpenAQ
     python src/download.py --location-info 8876 # координаты, сенсоры, дата последнего измерения
+    python src/download.py --waqi               # текущий PM2.5 станций aqicn (нужен WAQI_TOKEN)
 
 Все времена сохраняются в UTC (столбец time_utc). Перевод в Asia/Almaty — в prepare.py.
 Результат: data/raw/<point_id>/{pm25_openaq,weather,cams}.csv (не коммитятся).
@@ -210,6 +211,100 @@ def download_openaq_hours(sensor_id: int, start: date, end: date) -> pd.DataFram
     return df.drop_duplicates("time_utc").sort_values("time_utc").reset_index(drop=True)
 
 
+# ------------------------------------------------------------- aqicn (WAQI)
+#
+# aqicn отдаёт только текущее значение станции (почасовой истории в API нет),
+# причём для PM2.5 — индекс AQI, а не концентрацию. Поэтому источник служит
+# для показа текущих измерений по районам, а не для признаков модели.
+
+WAQI_URL = "https://api.waqi.info"
+
+# Таблицы EPA: (AQI от, AQI до, PM2.5 от, PM2.5 до), мкг/м³ за 24 ч.
+# Граница 35.5 мкг/м³ (AQI 101) в обеих таблицах одинакова; различаются нижние
+# категории: «хорошо» до 9.0 (2024) или до 12.0 (2012).
+PM25_AQI_BREAKPOINTS = {
+    "epa_2024": [(0, 50, 0.0, 9.0), (51, 100, 9.1, 35.4), (101, 150, 35.5, 55.4),
+                 (151, 200, 55.5, 125.4), (201, 300, 125.5, 225.4), (301, 500, 225.5, 325.4)],
+    "epa_2012": [(0, 50, 0.0, 12.0), (51, 100, 12.1, 35.4), (101, 150, 35.5, 55.4),
+                 (151, 200, 55.5, 150.4), (201, 300, 150.5, 250.4), (301, 400, 250.5, 350.4),
+                 (401, 500, 350.5, 500.4)],
+}
+
+
+def aqi_to_pm25(aqi: float, table: str | None = None) -> float:
+    """Обратный пересчёт AQI в концентрацию PM2.5 (линейно внутри категории EPA).
+
+    AQI между категориями (например, 50.5) относится к нижней границе следующей;
+    выше 500 — продолжение последней категории.
+    """
+    if aqi is None or pd.isna(aqi) or aqi < 0:
+        return float("nan")
+    rows = PM25_AQI_BREAKPOINTS[table or load_config()["waqi"]["aqi_breakpoints"]]
+    for i, (a_lo, a_hi, c_lo, c_hi) in enumerate(rows):
+        if aqi <= a_hi or i == len(rows) - 1:
+            a = max(aqi, a_lo)
+            return round(c_lo + (a - a_lo) * (c_hi - c_lo) / (a_hi - a_lo), 1)
+    return float("nan")
+
+
+def _waqi_token() -> str:
+    load_dotenv(ROOT / ".env")
+    token = os.getenv("WAQI_TOKEN")
+    if not token:
+        raise RuntimeError("Нет WAQI_TOKEN: получите бесплатный токен на https://aqicn.org/data-platform/token/ "
+                           "и добавьте его в .env")
+    return token
+
+
+def _waqi(endpoint: str, params: dict | None = None) -> dict:
+    data = get_json(f"{WAQI_URL}/{endpoint}", {**(params or {}), "token": _waqi_token()})
+    if data.get("status") != "ok":
+        raise RuntimeError(f"aqicn: {data.get('data')}")
+    return data["data"]
+
+
+def waqi_stations(bbox=None) -> pd.DataFrame:
+    """Станции aqicn в прямоугольнике (lat1, lon1, lat2, lon2)."""
+    bbox = bbox or load_config()["waqi"]["bbox"]
+    items = _waqi("v2/map/bounds", {"latlng": ",".join(map(str, bbox))})
+    return pd.DataFrame([{"uid": it["uid"], "name": (it.get("station") or {}).get("name"),
+                          "lat": it["lat"], "lon": it["lon"]} for it in items])
+
+
+def waqi_station_pm25(uid: int) -> dict | None:
+    """Текущий PM2.5 станции: время (UTC), AQI и концентрация. None, если PM2.5 нет."""
+    d = _waqi(f"feed/@{uid}/")
+    aqi = ((d.get("iaqi") or {}).get("pm25") or {}).get("v")
+    if aqi is None:
+        return None
+    t = (d.get("time") or {}).get("iso")
+    return {
+        "uid": uid,
+        "name": (d.get("city") or {}).get("name"),
+        "time_utc": pd.Timestamp(t).tz_convert("UTC") if t else pd.NaT,
+        "pm25_aqi": float(aqi),
+        "pm25_ugm3": aqi_to_pm25(float(aqi)),
+        "attribution": "; ".join(a.get("name", "") for a in d.get("attributions") or []),
+    }
+
+
+def waqi_current(bbox=None) -> pd.DataFrame:
+    """Текущий PM2.5 всех станций aqicn в Алматы, свежие сверху."""
+    stations = waqi_stations(bbox)
+    rows = []
+    for st in stations.itertuples():
+        try:
+            r = waqi_station_pm25(st.uid)
+        except (requests.RequestException, RuntimeError) as exc:
+            print(f"  aqicn: станция {st.uid} пропущена ({exc})")
+            continue
+        if r:
+            rows.append({**r, "lat": st.lat, "lon": st.lon, "name": r["name"] or st.name})
+    cols = ["uid", "name", "lat", "lon", "time_utc", "pm25_aqi", "pm25_ugm3", "attribution"]
+    df = pd.DataFrame(rows, columns=cols)
+    return df.sort_values("time_utc", ascending=False, na_position="last").reset_index(drop=True)
+
+
 # ---------------------------------------------------------------------------- main
 
 def _save(df: pd.DataFrame, point_id: str, name: str):
@@ -240,6 +335,7 @@ def parse_args():
                    default=["openaq", "weather", "cams"])
     p.add_argument("--find-stations", action="store_true")
     p.add_argument("--location-info", type=int, metavar="ID")
+    p.add_argument("--waqi", action="store_true", help="текущий PM2.5 станций aqicn в Алматы")
     return p.parse_args()
 
 
@@ -250,6 +346,9 @@ def main():
 
     if args.find_stations:
         print(find_openaq_stations().to_string(index=False))
+        return
+    if args.waqi:
+        print(waqi_current().drop(columns="attribution").to_string(index=False))
         return
     if args.location_info:
         loc = openaq_location(args.location_info)

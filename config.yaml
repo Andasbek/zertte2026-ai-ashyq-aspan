@@ -13,6 +13,7 @@ shifts:
 forecast:
   issue_time: "18:00"           # момент выпуска; признаки — только то, что известно к этому часу
   horizons_days: [1, 2]
+  max_pm_age_hours: 6           # старше — предупреждаем, что история PM2.5 неполная
 
 features:
   night: {start: "21:00", end: "06:00"}       # ночь перед целевой датой
@@ -45,6 +46,12 @@ model:
     min_child_samples: [20, 50]
   n_estimators_max: 1000
   early_stopping_rounds: 50
+
+# aqicn: только текущие значения по районам, без прогноза (истории в API нет)
+waqi:
+  bbox: [43.10, 76.70, 43.40, 77.10]   # lat1, lon1, lat2, lon2 — Алматы
+  aqi_breakpoints: epa_2024            # таблица для пересчёта AQI -> мкг/м³ (epa_2024 | epa_2012)
+  max_age_hours: 3                     # старше — показываем как устаревшее
 
 # Точки прогноза. Координаты станции уточнить через OpenAQ /v3/locations/8876.
 points:

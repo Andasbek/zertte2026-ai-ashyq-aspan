@@ -51,6 +51,16 @@ class InputData:
     pm_source: str
     demo_cams: bool = False
     meta: dict = field(default_factory=dict)
+    districts: pd.DataFrame | None = None  # текущий PM2.5 станций aqicn (без прогноза)
+
+
+def pm_age_hours(data: InputData) -> float:
+    """Сколько часов прошло от последнего измерения PM2.5 до момента данных."""
+    valid = data.pm.dropna()
+    valid = valid[valid.index <= data.as_of_utc]
+    if valid.empty:
+        return float("inf")
+    return (data.as_of_utc - valid.index.max()).total_seconds() / 3600
 
 
 # --------------------------------------------------------------------------- модель
@@ -186,8 +196,10 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
     import download
 
     lat, lon = point["lat"], point["lon"]
-    weather = download.fetch_weather_forecast(lat, lon, past_days=history_days, forecast_days=4)         .set_index("time_utc")
-    cams = download.fetch_cams_forecast(lat, lon, past_days=history_days, forecast_days=4)         .set_index("time_utc")
+    weather = download.fetch_weather_forecast(lat, lon, past_days=history_days, forecast_days=4)
+    weather = weather.set_index("time_utc")
+    cams = download.fetch_cams_forecast(lat, lon, past_days=history_days, forecast_days=4)
+    cams = cams.set_index("time_utc")
     as_of = pd.Timestamp.now(tz="UTC").floor("h")
 
     if demo_cams:
@@ -204,7 +216,12 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
         raise ValueError(f"Нет онлайн-источника PM2.5 для точки {point['id']}")
 
     pm.index.name = "time_utc"
-    return InputData(pm, weather, cams, as_of, "online", source, demo_cams)
+    meta, districts = {}, None
+    try:
+        districts = download.waqi_current()
+    except Exception as exc:  # noqa: BLE001 — районы необязательны, прогноз от них не зависит
+        meta["districts_error"] = str(exc)
+    return InputData(pm, weather, cams, as_of, "online", source, demo_cams, meta, districts)
 
 
 def save_snapshot(data: InputData, point_id: str):
@@ -213,11 +230,15 @@ def save_snapshot(data: InputData, point_id: str):
     data.pm.rename("pm25").to_frame().to_csv(out / "pm25.csv")
     data.weather.to_csv(out / "weather.csv")
     data.cams.to_csv(out / "cams.csv")
+    if data.districts is not None and len(data.districts):
+        data.districts.to_csv(out / "districts.csv", index=False)
     meta = {
         "as_of_utc": data.as_of_utc.isoformat(),
         "created_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "pm_source": data.pm_source, "demo_cams": data.demo_cams,
         "weather_source": "Open-Meteo Forecast API", "cams_source": "Open-Meteo Air Quality API (CAMS)",
+        "districts_source": "aqicn.org (World Air Quality Index)" if data.districts is not None else None,
+        **{k: v for k, v in data.meta.items() if k == "districts_error"},
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"  срез сохранён в {out.relative_to(ROOT)} на {data.as_of_utc}")
@@ -231,9 +252,13 @@ def load_snapshot(point_id: str, demo_cams: bool = False) -> InputData:
         raise FileNotFoundError(f"Нет среза в {d.relative_to(ROOT)}: "
                                 f"python src/predict.py --make-snapshot{' --demo-cams' if demo_cams else ''}")
     meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+    districts = None
+    if (d / "districts.csv").exists():
+        districts = pd.read_csv(d / "districts.csv")
+        districts["time_utc"] = pd.to_datetime(districts["time_utc"], utc=True)
     return InputData(read_hourly(d / "pm25.csv")["pm25"], read_hourly(d / "weather.csv"),
                      read_hourly(d / "cams.csv"), pd.Timestamp(meta["as_of_utc"]),
-                     "snapshot", meta["pm_source"], meta.get("demo_cams", False), meta)
+                     "snapshot", meta["pm_source"], meta.get("demo_cams", False), meta, districts)
 
 
 def get_inputs(point: dict, mode: str, demo_cams: bool = False) -> InputData:
