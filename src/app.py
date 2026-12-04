@@ -255,5 +255,4 @@ st.divider()
 st.caption("Данные: прогноз погоды и качества воздуха — [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), "
            "содержит данные Copernicus Atmosphere Monitoring Service; измерения PM2.5 — "
            "[OpenAQ](https://openaq.org/); текущие значения по районам — "
-           "[World Air Quality Index Project (aqicn.org)](https://aqicn.org/) и исходные агентства мониторинга. "
-           "Проект Zertte Championship 2026.")
+           "[World Air Quality Index Project (aqicn.org)](https://aqicn.org/) и исходные агентства мониторинга.")

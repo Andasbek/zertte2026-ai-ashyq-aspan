@@ -17,7 +17,7 @@
 
 1. Войти на https://share.streamlit.io через GitHub-аккаунт, которому принадлежит репозиторий.
 2. **Create app** → **Deploy a public app from GitHub**.
-3. Repository: `<владелец>/zertte2026-ai-ashyq-aspan`, Branch: `main`, Main file path: `src/app.py`.
+3. Repository: этот репозиторий, Branch: `main`, Main file path: `src/app.py`.
 4. **Advanced settings**:
    - Python version: **3.11**, как в README;
    - Secrets — по желанию, для режима «Онлайн» с реальными измерениями:

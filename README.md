@@ -54,8 +54,8 @@ TODO: таблица метрик на отложенном годе проти�
 
 ## Установка и запуск
 ```bash
-git clone https://github.com/<user>/zertte2026-ai-ashyq-aspan.git
-cd zertte2026-ai-ashyq-aspan
+git clone <адрес-репозитория>
+cd <папка-репозитория>
 pip install -r requirements.txt
 streamlit run src/app.py
 ```
