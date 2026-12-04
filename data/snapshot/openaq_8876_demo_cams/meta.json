@@ -1,0 +1,10 @@
+{
+  "as_of_utc": "2026-12-04T06:00:00+00:00",
+  "created_at_utc": "2026-12-04T06:06:58+00:00",
+  "pm_source": "ДЕМО: CAMS вместо измерений",
+  "demo_cams": true,
+  "weather_source": "Open-Meteo Forecast API",
+  "cams_source": "Open-Meteo Air Quality API (CAMS)",
+  "districts_source": null,
+  "districts_error": "Нет WAQI_TOKEN: получите бесплатный токен на https://aqicn.org/data-platform/token/ и добавьте его в .env"
+}

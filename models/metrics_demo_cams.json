@@ -1,0 +1,1005 @@
+{
+  "baselines": [
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 0.381,
+      "precision": 0.3765,
+      "f1": 0.3787,
+      "pr_auc": 0.3566,
+      "brier": 0.1438,
+      "precision_at_recall_0.80": 0.3162,
+      "confusion": {
+        "tp": 64,
+        "fp": 106,
+        "fn": 104,
+        "tn": 1186
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.4524,
+      "precision": 0.4419,
+      "f1": 0.4471,
+      "pr_auc": 0.3953,
+      "brier": 0.1288,
+      "precision_at_recall_0.80": 0.3469,
+      "confusion": {
+        "tp": 38,
+        "fp": 48,
+        "fn": 46,
+        "tn": 598
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.3095,
+      "precision": 0.3095,
+      "f1": 0.3095,
+      "pr_auc": 0.3333,
+      "brier": 0.1589,
+      "precision_at_recall_0.80": 0.2614,
+      "confusion": {
+        "tp": 26,
+        "fp": 58,
+        "fn": 58,
+        "tn": 588
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 0.4038,
+      "precision": 0.3987,
+      "f1": 0.4013,
+      "pr_auc": 0.3845,
+      "brier": 0.3113,
+      "precision_at_recall_0.80": 0.3451,
+      "confusion": {
+        "tp": 63,
+        "fp": 95,
+        "fn": 93,
+        "tn": 353
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.4744,
+      "precision": 0.4625,
+      "f1": 0.4684,
+      "pr_auc": 0.4134,
+      "brier": 0.2781,
+      "precision_at_recall_0.80": 0.3642,
+      "confusion": {
+        "tp": 37,
+        "fp": 43,
+        "fn": 41,
+        "tn": 181
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.3333,
+      "precision": 0.3333,
+      "f1": 0.3333,
+      "pr_auc": 0.3709,
+      "brier": 0.3444,
+      "precision_at_recall_0.80": 0.3333,
+      "confusion": {
+        "tp": 26,
+        "fp": 52,
+        "fn": 52,
+        "tn": 172
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 152,
+        "fp": 330,
+        "fn": 16,
+        "tn": 962
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 8,
+        "tn": 481
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 8,
+        "tn": 481
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 152,
+        "fp": 330,
+        "fn": 4,
+        "tn": 118
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 2,
+        "tn": 59
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 2,
+        "tn": 59
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 168,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1292
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "tn": 646
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "tn": 646
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 156,
+        "fp": 0,
+        "fn": 0,
+        "tn": 448
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 78,
+        "fp": 0,
+        "fn": 0,
+        "tn": 224
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 78,
+        "fp": 0,
+        "fn": 0,
+        "tn": 224
+      },
+      "common_share": 1.0
+    }
+  ],
+  "info": {
+    "point_id": "openaq_8876",
+    "demo_cams": true,
+    "train_period": [
+      "2022-08-04",
+      "2025-12-02"
+    ],
+    "test_period": [
+      "2025-12-03",
+      "2026-12-02"
+    ],
+    "evaluated_at": "2026-12-03T09:17:06+00:00",
+    "trained_at": "2026-12-03T09:37:36+00:00",
+    "train_seconds": 9.7,
+    "thresholds": {
+      "yellow_from": 0.0444,
+      "red_from": 0.0785
+    },
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.08,
+      "min_child_samples": 50
+    },
+    "n_estimators": 28,
+    "cv_pr_auc": 0.3586,
+    "n_features": 32,
+    "feature_importance": {
+      "pm_mean_7d": 0.7829,
+      "w_boundary_layer_height": 0.1694,
+      "night_temperature_2m": 0.143,
+      "pm_mean_6h": 0.1164,
+      "w_dew_point_2m": 0.1025,
+      "pm_mean_3h": 0.0831,
+      "w_inversion_850": 0.0701,
+      "night_inversion_850": 0.07,
+      "day_of_year_cos": 0.0487,
+      "pm_same_shift_today": 0.0447,
+      "night_boundary_layer_height": 0.0391,
+      "pm_mean_24h": 0.0374,
+      "pm_same_shift_yesterday": 0.0326,
+      "w_wind_speed_850hPa": 0.022,
+      "w_relative_humidity_2m": 0.0184,
+      "w_wind_v": 0.0161,
+      "w_wind_u": 0.0156,
+      "pm_last": 0.0119,
+      "w_cloud_cover": 0.0089,
+      "day_of_year_sin": 0.0087,
+      "w_precipitation_sum": 0.0068,
+      "w_temperature_2m": 0.0061,
+      "is_day_off": 0.0055,
+      "night_wind_speed_10m": 0.0047,
+      "w_wind_speed_10m": 0.0028,
+      "night_relative_humidity_2m": 0.0023,
+      "w_surface_pressure": 0.0022,
+      "heating_period": 0.0,
+      "horizon": 0.0,
+      "day_of_week": 0.0,
+      "month": 0.0,
+      "is_second_shift": 0.0
+    },
+    "cv_results": [
+      {
+        "params": {
+          "num_leaves": 7,
+          "learning_rate": 0.03,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.3481
+      },
+      {
+        "params": {
+          "num_leaves": 7,
+          "learning_rate": 0.03,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.3475
+      },
+      {
+        "params": {
+          "num_leaves": 7,
+          "learning_rate": 0.08,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.3425
+      },
+      {
+        "params": {
+          "num_leaves": 7,
+          "learning_rate": 0.08,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.3586
+      },
+      {
+        "params": {
+          "num_leaves": 15,
+          "learning_rate": 0.03,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.3425
+      },
+      {
+        "params": {
+          "num_leaves": 15,
+          "learning_rate": 0.03,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.3461
+      },
+      {
+        "params": {
+          "num_leaves": 15,
+          "learning_rate": 0.08,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.341
+      },
+      {
+        "params": {
+          "num_leaves": 15,
+          "learning_rate": 0.08,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.3429
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "learning_rate": 0.03,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.3396
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "learning_rate": 0.03,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.344
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "learning_rate": 0.08,
+          "min_child_samples": 20
+        },
+        "pr_auc": 0.3527
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "learning_rate": 0.08,
+          "min_child_samples": 50
+        },
+        "pr_auc": 0.3401
+      }
+    ]
+  },
+  "evaluation": [
+    {
+      "method": "model",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 0.9226,
+      "precision": 0.3222,
+      "f1": 0.4777,
+      "pr_auc": 0.4914,
+      "brier": 0.0755,
+      "precision_at_recall_0.80": 0.3222,
+      "confusion": {
+        "tp": 155,
+        "fp": 326,
+        "fn": 13,
+        "tn": 966
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "model",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.9524,
+      "precision": 0.3292,
+      "f1": 0.4893,
+      "pr_auc": 0.5251,
+      "brier": 0.072,
+      "precision_at_recall_0.80": 0.3292,
+      "confusion": {
+        "tp": 80,
+        "fp": 163,
+        "fn": 4,
+        "tn": 483
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "model",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.8929,
+      "precision": 0.3151,
+      "f1": 0.4658,
+      "pr_auc": 0.4638,
+      "brier": 0.0791,
+      "precision_at_recall_0.80": 0.3151,
+      "confusion": {
+        "tp": 75,
+        "fp": 163,
+        "fn": 9,
+        "tn": 483
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "model",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 0.9808,
+      "precision": 0.3262,
+      "f1": 0.4896,
+      "pr_auc": 0.516,
+      "brier": 0.1634,
+      "precision_at_recall_0.80": 0.3262,
+      "confusion": {
+        "tp": 153,
+        "fp": 316,
+        "fn": 3,
+        "tn": 132
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "model",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 1.0,
+      "precision": 0.3319,
+      "f1": 0.4984,
+      "pr_auc": 0.5475,
+      "brier": 0.1555,
+      "precision_at_recall_0.80": 0.3319,
+      "confusion": {
+        "tp": 78,
+        "fp": 157,
+        "fn": 0,
+        "tn": 67
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "model",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.9615,
+      "precision": 0.3205,
+      "f1": 0.4808,
+      "pr_auc": 0.491,
+      "brier": 0.1713,
+      "precision_at_recall_0.80": 0.3205,
+      "confusion": {
+        "tp": 75,
+        "fp": 159,
+        "fn": 3,
+        "tn": 65
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 0.381,
+      "precision": 0.3765,
+      "f1": 0.3787,
+      "pr_auc": 0.3566,
+      "brier": 0.1438,
+      "precision_at_recall_0.80": 0.3162,
+      "confusion": {
+        "tp": 64,
+        "fp": 106,
+        "fn": 104,
+        "tn": 1186
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.4524,
+      "precision": 0.4419,
+      "f1": 0.4471,
+      "pr_auc": 0.3953,
+      "brier": 0.1288,
+      "precision_at_recall_0.80": 0.3469,
+      "confusion": {
+        "tp": 38,
+        "fp": 48,
+        "fn": 46,
+        "tn": 598
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.3095,
+      "precision": 0.3095,
+      "f1": 0.3095,
+      "pr_auc": 0.3333,
+      "brier": 0.1589,
+      "precision_at_recall_0.80": 0.2614,
+      "confusion": {
+        "tp": 26,
+        "fp": 58,
+        "fn": 58,
+        "tn": 588
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 0.4038,
+      "precision": 0.3987,
+      "f1": 0.4013,
+      "pr_auc": 0.3845,
+      "brier": 0.3113,
+      "precision_at_recall_0.80": 0.3451,
+      "confusion": {
+        "tp": 63,
+        "fp": 95,
+        "fn": 93,
+        "tn": 353
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.4744,
+      "precision": 0.4625,
+      "f1": 0.4684,
+      "pr_auc": 0.4134,
+      "brier": 0.2781,
+      "precision_at_recall_0.80": 0.3642,
+      "confusion": {
+        "tp": 37,
+        "fp": 43,
+        "fn": 41,
+        "tn": 181
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "persistence",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.3333,
+      "precision": 0.3333,
+      "f1": 0.3333,
+      "pr_auc": 0.3709,
+      "brier": 0.3444,
+      "precision_at_recall_0.80": 0.3333,
+      "confusion": {
+        "tp": 26,
+        "fp": 52,
+        "fn": 52,
+        "tn": 172
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 152,
+        "fp": 330,
+        "fn": 16,
+        "tn": 962
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 8,
+        "tn": 481
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 0.9048,
+      "precision": 0.3154,
+      "f1": 0.4677,
+      "pr_auc": 0.3838,
+      "brier": 0.0782,
+      "precision_at_recall_0.80": 0.3944,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 8,
+        "tn": 481
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 152,
+        "fp": 330,
+        "fn": 4,
+        "tn": 118
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 2,
+        "tn": 59
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "climatology",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 0.9744,
+      "precision": 0.3154,
+      "f1": 0.4765,
+      "pr_auc": 0.4021,
+      "brier": 0.1681,
+      "precision_at_recall_0.80": 0.4342,
+      "confusion": {
+        "tp": 76,
+        "fp": 165,
+        "fn": 2,
+        "tn": 59
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": "all",
+      "n": 1460,
+      "positives": 168,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 168,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1292
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": 1,
+      "n": 730,
+      "positives": 84,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "tn": 646
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "year",
+      "horizon": 2,
+      "n": 730,
+      "positives": 84,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "tn": 646
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": "all",
+      "n": 604,
+      "positives": 156,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 156,
+        "fp": 0,
+        "fn": 0,
+        "tn": 448
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": 1,
+      "n": 302,
+      "positives": 78,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 78,
+        "fp": 0,
+        "fn": 0,
+        "tn": 224
+      },
+      "common_share": 1.0
+    },
+    {
+      "method": "cams_raw",
+      "period": "heating",
+      "horizon": 2,
+      "n": 302,
+      "positives": 78,
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "brier": 0.0,
+      "precision_at_recall_0.80": 1.0,
+      "confusion": {
+        "tp": 78,
+        "fp": 0,
+        "fn": 0,
+        "tn": 224
+      },
+      "common_share": 1.0
+    }
+  ]
+}
