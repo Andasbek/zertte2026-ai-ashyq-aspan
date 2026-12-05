@@ -3,6 +3,7 @@
 Примеры:
     python src/download.py                      # всё для всех точек из config.yaml
     python src/download.py --only weather cams  # только Open-Meteo, ключ не нужен
+    python src/download.py --only openaq        # PM2.5 из открытого архива OpenAQ (AWS), ключ не нужен
     python src/download.py --find-stations      # станции PM2.5 в Алматы в OpenAQ
     python src/download.py --location-info 8876 # координаты, сенсоры, дата последнего измерения
     python src/download.py --waqi               # текущий PM2.5 станций aqicn (нужен WAQI_TOKEN)
@@ -11,8 +12,12 @@
 Результат: data/raw/<point_id>/{pm25_openaq,weather,cams}.csv (не коммитятся).
 """
 import argparse
+import io
 import os
+import re
 import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -182,6 +187,70 @@ def find_openaq_stations(bbox=ALMATY_BBOX) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("last_utc", ascending=False, na_position="last")
 
 
+OPENAQ_ARCHIVE_URL = "https://openaq-data-archive.s3.amazonaws.com"
+
+
+def _s3_keys(prefix: str) -> list[str]:
+    """Все ключи открытого бакета OpenAQ с данным префиксом (постранично)."""
+    ns = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
+    keys, token = [], None
+    while True:
+        params = {"list-type": 2, "prefix": prefix, "max-keys": 1000}
+        if token:
+            params["continuation-token"] = token
+        resp = SESSION.get(OPENAQ_ARCHIVE_URL, params=params, timeout=60)
+        resp.raise_for_status()
+        root = ET.fromstring(resp.content)
+        keys += [k.text for k in root.findall("s3:Contents/s3:Key", ns)]
+        if root.findtext("s3:IsTruncated", namespaces=ns) != "true":
+            return keys
+        token = root.findtext("s3:NextContinuationToken", namespaces=ns)
+
+
+def _read_archive_file(key: str) -> pd.DataFrame:
+    for attempt in range(4):
+        try:
+            resp = SESSION.get(f"{OPENAQ_ARCHIVE_URL}/{key}", timeout=60)
+            resp.raise_for_status()
+            return pd.read_csv(io.BytesIO(resp.content), compression="gzip")
+        except (requests.RequestException, OSError):
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"Не удалось скачать {key}")
+
+
+def download_openaq_archive(location_id: int, start: date, end: date, workers: int = 16) -> pd.DataFrame:
+    """Почасовой PM2.5 станции из открытого архива OpenAQ на AWS S3 — ключ не нужен.
+
+    Один файл — одни местные сутки. Метка datetime — конец часа (файл за сутки
+    идёт от 01:00 до 00:00 следующего дня), поэтому начало часа = datetime − 1 ч.
+    """
+    keys = []
+    for year in range(start.year, end.year + 1):
+        for key in _s3_keys(f"records/csv.gz/locationid={location_id}/year={year}/"):
+            if start <= _key_date(key) <= end:
+                keys.append(key)
+    print(f"  файлов в архиве: {len(keys)}")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        frames = list(pool.map(_read_archive_file, keys))
+    df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(
+        columns=["datetime", "parameter", "units", "value"])
+    df = df[df["parameter"] == "pm25"]
+    units = set(df["units"].dropna())
+    if units - {"µg/m³", "ug/m3"}:
+        raise ValueError(f"Неожиданные единицы PM2.5 в архиве: {units}")
+    out = pd.DataFrame({
+        "time_utc": pd.to_datetime(df["datetime"], utc=True) - pd.Timedelta(hours=1),
+        "pm25": pd.to_numeric(df["value"], errors="coerce"),
+        "coverage_pct": float("nan"),
+    })
+    return out.drop_duplicates("time_utc").sort_values("time_utc").reset_index(drop=True)
+
+
+def _key_date(key: str) -> date:
+    stamp = re.search(r"-(\d{8})\.csv\.gz$", key).group(1)
+    return date(int(stamp[:4]), int(stamp[4:6]), int(stamp[6:]))
+
+
 def download_openaq_hours(sensor_id: int, start: date, end: date) -> pd.DataFrame:
     """Почасовой PM2.5 сенсора через /v3/sensors/{id}/hours. Время — начало часа, UTC."""
     headers = _openaq_headers()
@@ -333,6 +402,8 @@ def parse_args():
                    default=datetime.now(timezone.utc).date() - timedelta(days=1))
     p.add_argument("--only", nargs="+", choices=["openaq", "weather", "cams"],
                    default=["openaq", "weather", "cams"])
+    p.add_argument("--openaq-source", choices=["archive", "api"], default="archive",
+                   help="archive — открытый архив OpenAQ на AWS без ключа (по умолчанию); api — OpenAQ v3 с ключом")
     p.add_argument("--find-stations", action="store_true")
     p.add_argument("--location-info", type=int, metavar="ID")
     p.add_argument("--waqi", action="store_true", help="текущий PM2.5 станций aqicn в Алматы")
@@ -365,11 +436,14 @@ def main():
         print(f"== {pid} ({lat}, {lon}), {args.start} — {args.end}")
 
         if "openaq" in args.only and point.get("source") == "openaq":
-            print("PM2.5 OpenAQ")
-            loc = openaq_location(point["location_id"])
-            sensor = pm25_sensor_id(loc)
-            print(f"  сенсор {sensor}, последнее измерение {(loc.get('datetimeLast') or {}).get('utc')}")
-            pm = download_openaq_hours(sensor, args.start, args.end)
+            print(f"PM2.5 OpenAQ ({args.openaq_source})")
+            if args.openaq_source == "archive":
+                pm = download_openaq_archive(point["location_id"], args.start, args.end)
+            else:
+                loc = openaq_location(point["location_id"])
+                sensor = pm25_sensor_id(loc)
+                print(f"  сенсор {sensor}, последнее измерение {(loc.get('datetimeLast') or {}).get('utc')}")
+                pm = download_openaq_hours(sensor, args.start, args.end)
             _save(pm, pid, "pm25_openaq")
             print(report_missing(pm, "pm25").to_string())
 

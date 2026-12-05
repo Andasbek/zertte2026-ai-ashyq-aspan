@@ -38,7 +38,10 @@ traffic_light:
 
 model:
   random_state: 42
-  exclude_features: []          # например [w_boundary_layer_height, night_boundary_layer_height]
+  # Пограничный слой есть в архиве прогнозов только с 2024-09: без него на тесте
+  # то же качество (PR-AUC 0.90, F1 0.85, 05.12.2026), а модель не зависит от признака,
+  # которого нет в большей части обучения.
+  exclude_features: [w_boundary_layer_height, night_boundary_layer_height]
   # Небольшая сетка: полное переобучение должно укладываться в 5 минут
   param_grid:
     num_leaves: [7, 15, 31]
@@ -53,14 +56,14 @@ waqi:
   aqi_breakpoints: epa_2024            # таблица для пересчёта AQI -> мкг/м³ (epa_2024 | epa_2012)
   max_age_hours: 3                     # старше — показываем как устаревшее
 
-# Точки прогноза. Координаты станции уточнить через OpenAQ /v3/locations/8876.
+# Точки прогноза.
 points:
   - id: openaq_8876
     name: "Алматы, эталонная станция (OpenAQ 8876)"
     source: openaq
     location_id: 8876
-    lat: 43.238      # TODO: уточнить
-    lon: 76.889      # TODO: уточнить
+    lat: 43.252855   # координаты из архива OpenAQ
+    lon: 76.93118
 
 paths:
   raw: data/raw
