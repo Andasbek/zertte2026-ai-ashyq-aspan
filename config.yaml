@@ -56,14 +56,24 @@ waqi:
   aqi_breakpoints: epa_2024            # таблица для пересчёта AQI -> мкг/м³ (epa_2024 | epa_2012)
   max_age_hours: 3                     # старше — показываем как устаревшее
 
-# Точки прогноза.
+# Точки. role: train — на ней обучается и проверяется модель;
+# serve — точка прогноза на странице (модель переносится с train-точки).
+# Первая точка открывается на странице по умолчанию.
 points:
+  - id: airgradient_6175390
+    name: "Алматы, кардиоцентр (датчик AirGradient, ~250 м от станции 8876)"
+    source: openaq
+    location_id: 6175390   # AirGradient, данные с 23.12.2025
+    lat: 43.2536
+    lon: 76.9283
+    role: serve
   - id: openaq_8876
-    name: "Алматы, эталонная станция (OpenAQ 8876)"
+    name: "Алматы, эталонная станция (OpenAQ 8876, данные до 14.11.2025)"
     source: openaq
     location_id: 8876
     lat: 43.252855   # координаты из архива OpenAQ
     lon: 76.93118
+    role: train
 
 paths:
   raw: data/raw

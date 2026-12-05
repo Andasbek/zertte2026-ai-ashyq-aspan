@@ -13,6 +13,8 @@
 
 Запуск:
     python src/predict.py --make-snapshot               # сохранить срез (нужен ключ OpenAQ)
+    python src/predict.py --make-snapshot --from-archive --point airgradient_6175390
+                                                        # срез из открытых архивов, без ключей
     python src/predict.py --make-snapshot --demo-cams   # демо-срез: CAMS вместо измерений
     python src/predict.py --date 2026-12-11 --shift first [--online] [--demo-cams]
 """
@@ -224,6 +226,44 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
     return InputData(pm, weather, cams, as_of, "online", source, demo_cams, meta, districts)
 
 
+def archive_as_of(pm: pd.Series) -> pd.Timestamp:
+    """Момент среза по архиву: последнее 18:00 по Алматы, к которому уже есть все часы до него."""
+    last_hour = pm.dropna().index.max()
+    return issue_time_for(last_hour + pd.Timedelta(hours=1))
+
+
+def fetch_archive(point: dict, as_of_date: date | None = None, history_days: int = 10) -> InputData:
+    """Срез из архивов: PM2.5 из открытого архива OpenAQ (без ключа, отстаёт на несколько дней),
+    погода и CAMS — из архивов прогнозов Open-Meteo, как при обучении.
+
+    Момент данных — 18:00 по Алматы: последний доступный в архиве день или as_of_date.
+    """
+    import download
+    from prepare import local_tz
+
+    today = datetime.now(timezone.utc).date()
+    end = as_of_date or today
+    hours = download.download_openaq_archive(point["location_id"], end - timedelta(days=history_days + 2), end)
+    pm = hours.set_index("time_utc")["pm25"]
+    if as_of_date:
+        as_of = pd.Timestamp(f"{as_of_date} {load_config()['forecast']['issue_time']}").tz_localize(
+            local_tz()).tz_convert("UTC")
+    else:
+        as_of = archive_as_of(pm)
+    pm = pm[pm.index < as_of]
+
+    lat, lon = point["lat"], point["lon"]
+    start = as_of.date() - timedelta(days=history_days)
+    wx_end = min(as_of.date() + timedelta(days=3), today - timedelta(days=1))
+    weather = download.download_open_meteo_weather(lat, lon, start, wx_end).set_index("time_utc")
+    cams = download.download_cams_pm25(lat, lon, start, wx_end).set_index("time_utc")
+    meta = {"from_archive": True,
+            "weather_source": "Open-Meteo Historical Forecast API (архив прогнозов)",
+            "cams_source": "Open-Meteo Air Quality API (архив CAMS)"}
+    return InputData(pm, weather, cams, as_of, "snapshot",
+                     f"архив OpenAQ, location {point['location_id']}", False, meta)
+
+
 def save_snapshot(data: InputData, point_id: str):
     out = snapshot_dir(point_id, data.demo_cams)
     out.mkdir(parents=True, exist_ok=True)
@@ -238,7 +278,8 @@ def save_snapshot(data: InputData, point_id: str):
         "pm_source": data.pm_source, "demo_cams": data.demo_cams,
         "weather_source": "Open-Meteo Forecast API", "cams_source": "Open-Meteo Air Quality API (CAMS)",
         "districts_source": "aqicn.org (World Air Quality Index)" if data.districts is not None else None,
-        **{k: v for k, v in data.meta.items() if k == "districts_error"},
+        **{k: v for k, v in data.meta.items()
+           if k in ("districts_error", "weather_source", "cams_source", "from_archive")},
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"  срез сохранён в {out.relative_to(ROOT)} на {data.as_of_utc}")
@@ -328,6 +369,11 @@ def describe_factor(name: str, value, contribution: float) -> str:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--make-snapshot", action="store_true")
+    p.add_argument("--from-archive", action="store_true",
+                   help="срез из открытых архивов OpenAQ и Open-Meteo, без ключей")
+    p.add_argument("--as-of", type=date.fromisoformat, metavar="ГГГГ-ММ-ДД",
+                   help="для --from-archive: дата среза (18:00 по Алматы); по умолчанию — последняя в архиве")
+    p.add_argument("--point", help="id точки из config.yaml; по умолчанию все")
     p.add_argument("--online", action="store_true", help="данные из API вместо среза")
     p.add_argument("--demo-cams", action="store_true")
     p.add_argument("--date", type=date.fromisoformat)
@@ -335,9 +381,12 @@ def main():
     args = p.parse_args()
 
     for point in load_config()["points"]:
+        if args.point and point["id"] != args.point:
+            continue
         print(f"== {point['id']}" + (" [ДЕМО: CAMS вместо измерений]" if args.demo_cams else ""))
         if args.make_snapshot:
-            save_snapshot(fetch_online(point, args.demo_cams), point["id"])
+            data = fetch_archive(point, args.as_of) if args.from_archive else fetch_online(point, args.demo_cams)
+            save_snapshot(data, point["id"])
             continue
         data = get_inputs(point, "online" if args.online else "snapshot", args.demo_cams)
         bundle = load_bundle(args.demo_cams)

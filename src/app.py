@@ -67,6 +67,27 @@ def load_metrics(demo: bool) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def show_metrics_table(rows: list[dict]):
+    table = pd.DataFrame(rows)
+    table = table[table["horizon"].astype(str) == "all"].copy()
+    table["Метод"] = table["method"].map(METHOD_LABELS).fillna(table["method"])
+    table["Период"] = table["period"].map({"year": "весь год", "heating": "отопительный сезон"})
+    pr80 = [c for c in table.columns if c.startswith("precision_at_recall")]
+    show = table[["Метод", "Период", "recall", "precision", "f1", "pr_auc", "brier"] + pr80].rename(columns={
+        "recall": "Полнота", "precision": "Точность", "f1": "F1", "pr_auc": "PR-AUC",
+        "brier": "Brier", **({pr80[0]: "Точность при полноте 0,8"} if pr80 else {})})
+    st.dataframe(show.round(3), hide_index=True, use_container_width=True)
+
+
+def fmt_proba(p: float) -> str:
+    """Вероятность для человека: без «0 %» и «100 %», которые звучат как гарантия."""
+    if p < 0.01:
+        return "менее 1 %"
+    if p > 0.99:
+        return "более 99 %"
+    return f"{p:.0%}"
+
+
 def fmt_local(ts: pd.Timestamp, with_date: bool = True) -> str:
     local = pd.Timestamp(ts).tz_convert(local_tz())
     return local.strftime("%d.%m.%Y %H:%M" if with_date else "%H:%M")
@@ -105,6 +126,10 @@ except Exception as exc:  # noqa: BLE001 — показываем любую о�
 
 mode_text = "🌐 Онлайн" if mode == "online" else "💾 Сохранённый срез"
 st.info(f"{mode_text} · данные на **{fmt_local(data.as_of_utc)}** (время Алматы) · источник PM2.5: {data.pm_source}")
+if data.meta.get("from_archive"):
+    st.caption("Срез собран из открытых архивов: измерения PM2.5 — архив OpenAQ (отстаёт на несколько дней), "
+               "погода и CAMS — архивы прогнозов Open-Meteo. Даты прогноза отсчитываются от момента среза "
+               "и могут быть уже прошедшими. Прогноз модель считает сама при открытии страницы.")
 
 age = pm_age_hours(data)
 if age > cfg["forecast"]["max_pm_age_hours"]:
@@ -115,7 +140,7 @@ if age > cfg["forecast"]["max_pm_age_hours"]:
 last_pm = data.pm[data.pm.index <= data.as_of_utc].dropna()
 if len(last_pm):
     c1, c2 = st.columns(2)
-    c1.metric("PM2.5 сейчас", f"{last_pm.iloc[-1]:.0f} мкг/м³",
+    c1.metric("PM2.5 сейчас" if mode == "online" else "PM2.5 на момент среза", f"{last_pm.iloc[-1]:.0f} мкг/м³",
               help=f"Последнее значение: {fmt_local(last_pm.index[-1])}")
     c2.metric("Среднее за 24 часа", f"{last_pm.tail(24).mean():.0f} мкг/м³")
 
@@ -148,7 +173,7 @@ st.markdown(
     f"""<div style="border-radius:12px;padding:20px 24px;background:{color};color:white;margin:8px 0 4px">
     <div style="font-size:15px;opacity:.9">{choice["date"].strftime("%d.%m.%Y")} · смена: {SHIFT_LABELS[shift].lower()}</div>
     <div style="font-size:30px;font-weight:700;margin:4px 0">{color_name}: {advice}</div>
-    <div style="font-size:18px">Вероятность превышения {THRESHOLD} мкг/м³: <b>{pred.probability:.0%}</b></div>
+    <div style="font-size:18px">Вероятность превышения {THRESHOLD} мкг/м³: <b>{fmt_proba(pred.probability)}</b></div>
     </div>""", unsafe_allow_html=True)
 th = bundle["thresholds"]
 st.caption(
@@ -228,17 +253,22 @@ with st.expander("О модели"):
                     f"{info.get('test_period', ['?', '?'])[1]}. "
                     f"Модель обучена {str(info.get('trained_at', '?'))[:10]}.")
     if rows:
-        table = pd.DataFrame(rows)
-        table = table[table["horizon"].astype(str) == "all"]
-        table["Метод"] = table["method"].map(METHOD_LABELS).fillna(table["method"])
-        table["Период"] = table["period"].map({"year": "весь год", "heating": "отопительный сезон"})
-        pr80 = [c for c in table.columns if c.startswith("precision_at_recall")]
-        show = table[["Метод", "Период", "recall", "precision", "f1", "pr_auc", "brier"] + pr80].rename(columns={
-            "recall": "Полнота", "precision": "Точность", "f1": "F1", "pr_auc": "PR-AUC",
-            "brier": "Brier", **({pr80[0]: "Точность при полноте 0,8"} if pr80 else {})})
-        st.dataframe(show.round(3), hide_index=True, use_container_width=True)
+        show_metrics_table(rows)
         st.caption("Полнота — доля найденных грязных смен; точность — доля верных тревог; "
                    "Brier — ошибка вероятностей (меньше — лучше).")
+    transfer, t_info = metrics.get("transfer"), metrics.get("transfer_info", {})
+    if transfer:
+        period = t_info.get("period", ["?", "?"])
+        ratio = t_info.get("pm_to_cams_ratio_heating", {})
+        st.markdown(
+            f"**Перенос на датчик AirGradient.** Модель, обученная на станции {t_info.get('source_point_id')}, "
+            f"проверена без переобучения на датчике {t_info.get('point_id')} за {period[0]} — {period[1]}. "
+            "Климатология для сравнения взята из обучающего периода станции.")
+        show_metrics_table(transfer)
+        if ratio:
+            st.caption("Отношение PM2.5 к прогнозу CAMS в отопительный сезон: " +
+                       ", ".join(f"{k} — {v:.2f}" for k, v in ratio.items() if v is not None) +
+                       ". Близкие значения говорят, что датчик не завышает заметно относительно эталонной станции.")
     fig_dir = path("figures") / ("demo_cams" if demo else "")
     figs = [f for f in ("confusion_matrix.png", "calibration_curve.png", "feature_importance.png")
             if (fig_dir / f).exists()]
@@ -254,5 +284,6 @@ with st.expander("О модели"):
 st.divider()
 st.caption("Данные: прогноз погоды и качества воздуха — [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), "
            "содержит данные Copernicus Atmosphere Monitoring Service; измерения PM2.5 — "
-           "[OpenAQ](https://openaq.org/); текущие значения по районам — "
+           "[OpenAQ](https://openaq.org/) (эталонная станция 8876 и датчики [AirGradient](https://www.airgradient.com/)); "
+           "текущие значения по районам — "
            "[World Air Quality Index Project (aqicn.org)](https://aqicn.org/) и исходные агентства мониторинга.")

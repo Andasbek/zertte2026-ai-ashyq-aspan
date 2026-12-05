@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_curve
 
-from config import ROOT, load_config, path
+from config import ROOT, load_config, path, points
 
 
 # ------------------------------------------------------------------------ разбиение
@@ -222,14 +222,15 @@ def metrics_path(demo_cams: bool = False):
     return p.with_name(f"{p.stem}_demo_cams{p.suffix}") if demo_cams else p
 
 
-def save_metrics(table: pd.DataFrame, info: dict, section: str = "baselines", demo_cams: bool = False):
+def save_metrics(table: pd.DataFrame, info: dict, section: str = "baselines", demo_cams: bool = False,
+                 info_key: str = "info"):
     """Обновляет раздел в models/metrics.json, не трогая остальные.
     Демо-прогон пишет в metrics_demo_cams.json, чтобы не подменить настоящие метрики."""
     out = metrics_path(demo_cams)
     out.parent.mkdir(parents=True, exist_ok=True)
     current = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
     current[section] = table.to_dict(orient="records")
-    current.setdefault("info", {}).update(info)
+    current.setdefault(info_key, {}).update(info)
     out.write_text(json.dumps(_clean_json(current), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"  сохранено {out.relative_to(ROOT)} (раздел {section})")
 
@@ -240,16 +241,70 @@ def format_table(table: pd.DataFrame) -> str:
     return table[cols].round(3).to_string(index=False)
 
 
+# ------------------------------------------------------------------ перенос модели
+
+def cams_ratio(feats: pd.DataFrame) -> float:
+    """Во сколько раз среднее PM2.5 за смену выше прогноза CAMS в отопительный сезон.
+
+    CAMS — общая точка отсчёта для двух источников без общего периода: если у датчика
+    это отношение выше, чем у эталонной станции, датчик, вероятно, завышает.
+    """
+    heating = load_config()["split"]["heating_season_months"]
+    v = feats.dropna(subset=["pm25_mean", "shift_cams_pm2_5"])
+    v = v[(v["horizon"] == 1) & pd.to_datetime(v["date"]).dt.month.isin(heating)]
+    return float(v["pm25_mean"].mean() / v["shift_cams_pm2_5"].mean()) if len(v) else float("nan")
+
+
+def evaluate_transfer(point_id: str) -> pd.DataFrame:
+    """Модель, обученная на train-точке, на всех сменах другой точки, вместе с базовыми вариантами.
+
+    Климатология берётся из обучающего периода train-точки — как и для самой модели.
+    """
+    from predict import calibrated_proba, load_bundle, traffic_light
+
+    bundle = load_bundle()
+    src_id = bundle["point_id"]
+    src = pd.read_csv(path("interim") / src_id / "features.csv", parse_dates=["date"])
+    src_train, _ = time_split(src)
+    feats = pd.read_csv(path("interim") / point_id / "features.csv", parse_dates=["date"])
+    rows = feats.dropna(subset=["target"]).reset_index(drop=True)
+
+    proba = calibrated_proba(bundle, rows)
+    model_fc = Forecast("model", (traffic_light(proba, bundle["thresholds"]) == "red").astype(int),
+                        proba, proba=proba)
+    table = evaluate_forecasts(rows, [model_fc, *baselines(src_train, rows)])
+
+    ratio_src, ratio_dst = cams_ratio(src), cams_ratio(feats)
+    print(f"== перенос модели {src_id} → {point_id}")
+    print(f"  период: {rows['date'].min().date()} — {rows['date'].max().date()}, {len(rows)} строк, "
+          f"превышений {rows['target'].mean():.1%}")
+    print(f"  PM2.5 / CAMS в отопительный сезон: {src_id} {ratio_src:.2f}, {point_id} {ratio_dst:.2f}")
+    print(format_table(table[table["horizon"] == "all"]))
+    save_metrics(table, {
+        "source_point_id": src_id, "point_id": point_id,
+        "period": [str(rows["date"].min().date()), str(rows["date"].max().date())],
+        "pm_to_cams_ratio_heating": {src_id: ratio_src, point_id: ratio_dst},
+        "evaluated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }, section="transfer", info_key="transfer_info")
+    return table
+
+
 # ---------------------------------------------------------------------------- main
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--demo-cams", action="store_true")
+    p.add_argument("--transfer", metavar="POINT_ID",
+                   help="проверить обученную модель на другой точке (например, airgradient_6175390)")
     args = p.parse_args()
     pd.set_option("display.width", 220)
 
+    if args.transfer:
+        evaluate_transfer(args.transfer)
+        return
+
     suffix = "_demo_cams" if args.demo_cams else ""
-    for point in load_config()["points"]:
+    for point in points(role="train"):
         feats = pd.read_csv(path("interim") / point["id"] / f"features{suffix}.csv", parse_dates=["date"])
         train, test = time_split(feats)
         print(f"== {point['id']}" + (" [ДЕМО: CAMS вместо измерений]" if args.demo_cams else ""))

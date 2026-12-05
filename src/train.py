@@ -27,7 +27,7 @@ import pandas as pd
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import average_precision_score
 
-from config import ROOT, load_config, path
+from config import ROOT, load_config, path, points
 from evaluate import (Forecast, baselines, check_heating_season, date_folds,
                       decision_threshold_for_recall, evaluate_forecasts, format_table,
                       save_metrics, time_split)
@@ -245,7 +245,7 @@ def main():
                    help="исключить признаки (в дополнение к model.exclude_features)")
     args = p.parse_args()
     pd.set_option("display.width", 220)
-    for point in load_config()["points"]:
+    for point in points(role="train"):
         print(f"== {point['id']}" + (" [ДЕМО: CAMS вместо измерений]" if args.demo_cams else ""))
         train_point(point["id"], args.demo_cams, args.exclude)
 
