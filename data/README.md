@@ -81,7 +81,8 @@ python -m pytest tests              # тесты подготовки и при�
 | Погода | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0 |
 | Прогноз PM2.5 CAMS | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api), Copernicus Atmosphere Monitoring Service | CC BY 4.0; содержит данные Copernicus |
 | Текущий PM2.5 по районам | [aqicn.org](https://aqicn.org/) (World Air Quality Index Project) и исходные агентства мониторинга | бесплатный токен; при показе обязательна ссылка на aqicn и исходный источник |
-| PM2.5 по районам | [Almaty Air Initiative](https://dashboard.air.org.kz/) | по соглашению с фондом (TODO) |
+| PM2.5, датчик AirGradient 6175390 | [OpenAQ](https://explore.openaq.org/locations/6175390), открытый архив на AWS | уточняется |
+| PM2.5 по районам | [Almaty Air Initiative](https://dashboard.air.org.kz/) | в текущей версии не используется: нужен доступ к API фонда |
 
 ## aqicn: только текущие значения
 

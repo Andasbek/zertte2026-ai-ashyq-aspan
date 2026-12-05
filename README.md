@@ -118,7 +118,37 @@ python -m pytest                                      # тесты
 TODO: участники и роли (данные, модель, приложение, упаковка).
 
 ## Источники и инструменты ИИ
-TODO: список источников; какие ИИ-инструменты и для чего использовались.
+
+### Данные
+
+| Данные | Источник | Лицензия и условия |
+| --- | --- | --- |
+| PM2.5, эталонная станция 8876 (обучение) | [OpenAQ](https://explore.openaq.org/locations/8876), открытый архив на AWS `s3://openaq-data-archive` | US Public Domain |
+| PM2.5, датчик AirGradient 6175390 (точка прогноза) | [OpenAQ](https://explore.openaq.org/locations/6175390), тот же архив; датчики [AirGradient](https://www.airgradient.com/) | уточняется |
+| Архив и прогноз погоды | [Open-Meteo Historical Forecast и Forecast API](https://open-meteo.com/en/docs/historical-forecast-api) | CC BY 4.0, ссылка на Open-Meteo обязательна |
+| Прогноз PM2.5 CAMS | [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api), Copernicus Atmosphere Monitoring Service | CC BY 4.0, содержит данные Copernicus |
+| Текущий PM2.5 по районам | [aqicn.org](https://aqicn.org/) (World Air Quality Index Project) и исходные агентства | бесплатный токен; ссылка на aqicn и исходный источник обязательна |
+| Праздники Казахстана | библиотека [holidays](https://github.com/vacanza/holidays) | MIT |
+
+Подробнее о каждом наборе, его покрытии и особенностях — в [data/README.md](data/README.md).
+
+### Справочные источники
+
+- [EPA: границы AQI для PM2.5, 2024](https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf) — порог 35,5 мкг/м³ и пересчёт AQI в концентрацию.
+- [Kazinform: 52 дня с загрязнённым воздухом за четыре месяца 2026 года](https://www.inform.kz/ru/pochti-kazhdiy-vtoroy-den-v-almati-fiksiruyut-zagryaznenniy-vozduh-b1d42f) — данные Almaty Air Initiative для слайда о проблеме.
+- [OpenAQ: документация](https://docs.openaq.org/) и [Open-Meteo: документация](https://open-meteo.com/en/docs) — форматы и ограничения данных.
+
+### Библиотеки
+
+pandas, NumPy, scikit-learn, LightGBM, SHAP, Streamlit, Altair (ставится вместе со Streamlit), Matplotlib, requests, PyYAML, holidays, pytest. Версии закреплены в `requirements.txt`.
+
+### Инструменты ИИ
+
+| Инструмент | Для чего использовался |
+| --- | --- |
+| Claude Code (Anthropic, модель Claude Opus 5.5) | разбор технического задания и план работы; написание кода в `src/` и тестов в `tests/`; поиск источников данных, в том числе открытого архива OpenAQ и датчиков AirGradient; запуск обучения и проверка страницы в браузере; тексты README и документации; скрипты схемы решения и презентации |
+
+Решения по данным, модели и ограничениям команда принимала сама, проверяя результаты: метрики, графики, страницу. Код, написанный с ИИ-помощником, закреплён за участниками, и каждый объясняет свою часть: модули — в разделе «Команда». Если команда использовала и другие ИИ-инструменты, их нужно добавить в эту таблицу.
 
 ## Этика и безопасность
 Используются только открытые данные о воздухе и погоде, без персональных данных. Прогноз — рекомендация для школы, а не медицинское или официальное решение. Конкретные школы «опасными» не называются.
