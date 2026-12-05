@@ -1,5 +1,6 @@
 # Документы
 
-- `presentation.pdf` — презентация (TODO)
+- `presentation.pdf` — презентация на 12 слайдов, рисует `python src/presentation.py`. Цифры берутся из `models/metrics.json`, поэтому после переобучения достаточно пересобрать её. Состав команды на титульный слайд передаётся так: `--team "Имя Фамилия, Имя Фамилия"`. Флаг `--png` дополнительно сохраняет PNG каждого слайда в `docs/slides/` для проверки
+- `app_screenshot.jpg` — снимок страницы для слайда о прототипе
 - `architecture.png`, `architecture.svg` — схема решения, рисует `python src/architecture.py`
 - `figures/` — матрица ошибок, кривая калибровки, важность признаков (создаёт `src/evaluate.py`)

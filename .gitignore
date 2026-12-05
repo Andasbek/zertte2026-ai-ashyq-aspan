@@ -35,3 +35,6 @@ Thumbs.db
 
 # Техническое задание — только локально
 Ashyq Aspan — техническое задание.md
+
+# Превью слайдов (python src/presentation.py --png)
+docs/slides/
