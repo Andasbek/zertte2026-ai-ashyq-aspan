@@ -1,5 +1,8 @@
 """Страница Streamlit: можно ли завтра проводить урок на улице.
 
+Интерфейс на казахском (по умолчанию) и русском, переключатель — в боковой панели.
+Тексты — в src/i18n.py.
+
 Запуск: streamlit run src/app.py
 """
 import json
@@ -12,24 +15,16 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import load_config, path  # noqa: E402
+from i18n import DEFAULT_LANG, LANGS, point_name, source_label, t  # noqa: E402
 from predict import (describe_factor, forecast, get_inputs, load_bundle, model_path,  # noqa: E402
                      pm_age_hours, snapshot_dir, target_options)
 from prepare import local_tz  # noqa: E402
 
 cfg = load_config()
 THRESHOLD = cfg["target"]["threshold_ugm3"]
-SHIFT_LABELS = {name: f"{'Первая' if name == 'first' else 'Вторая'} ({w['start']}–{w['end']})"
-                for name, w in cfg["shifts"].items()}
-COLORS = {
-    "green": ("#2e7d32", "🟢 Зелёный", "Можно проводить урок на улице."),
-    "yellow": ("#f9a825", "🟡 Жёлтый",
-               "Урок на улице возможен, но без интенсивной нагрузки. Утром проверьте текущие показания."),
-    "red": ("#c62828", "🔴 Красный", "Лучше провести урок в помещении."),
-}
-METHOD_LABELS = {"model": "Наша модель", "persistence": "«Завтра как сегодня»",
-                 "climatology": "Климатология", "cams_raw": "CAMS без поправки"}
+COLOR_HEX = {"green": "#2e7d32", "yellow": "#f9a825", "red": "#c62828"}
 
-st.set_page_config(page_title="Ashyq Aspan — урок на улице?", page_icon="🌫️", layout="centered")
+st.set_page_config(page_title="Ashyq Aspan", page_icon="🌫️", layout="centered")
 
 
 # ------------------------------------------------------------------------- загрузка
@@ -67,24 +62,25 @@ def load_metrics(demo: bool) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
-def show_metrics_table(rows: list[dict]):
+def show_metrics_table(rows: list[dict], lang: str):
+    cols = t(lang, "cols")
     table = pd.DataFrame(rows)
     table = table[table["horizon"].astype(str) == "all"].copy()
-    table["Метод"] = table["method"].map(METHOD_LABELS).fillna(table["method"])
-    table["Период"] = table["period"].map({"year": "весь год", "heating": "отопительный сезон"})
+    table[cols["method"]] = table["method"].map(t(lang, "methods")).fillna(table["method"])
+    table[cols["period"]] = table["period"].map(t(lang, "periods"))
     pr80 = [c for c in table.columns if c.startswith("precision_at_recall")]
-    show = table[["Метод", "Период", "recall", "precision", "f1", "pr_auc", "brier"] + pr80].rename(columns={
-        "recall": "Полнота", "precision": "Точность", "f1": "F1", "pr_auc": "PR-AUC",
-        "brier": "Brier", **({pr80[0]: "Точность при полноте 0,8"} if pr80 else {})})
+    show = table[[cols["method"], cols["period"], "recall", "precision", "f1", "pr_auc", "brier"] + pr80].rename(
+        columns={"recall": cols["recall"], "precision": cols["precision"], "f1": "F1", "pr_auc": "PR-AUC",
+                 "brier": "Brier", **({pr80[0]: cols["pr80"]} if pr80 else {})})
     st.dataframe(show.round(3), hide_index=True, use_container_width=True)
 
 
-def fmt_proba(p: float) -> str:
+def fmt_proba(p: float, lang: str) -> str:
     """Вероятность для человека: без «0 %» и «100 %», которые звучат как гарантия."""
     if p < 0.01:
-        return "менее 1 %"
+        return t(lang, "proba_lt1")
     if p > 0.99:
-        return "более 99 %"
+        return t(lang, "proba_gt99")
     return f"{p:.0%}"
 
 
@@ -95,195 +91,184 @@ def fmt_local(ts: pd.Timestamp, with_date: bool = True) -> str:
 
 # --------------------------------------------------------------------------- шапка
 
-st.title("Ashyq Aspan")
-st.markdown("**Можно ли завтра проводить урок физкультуры на улице?** "
-            f"Прогноз вероятности того, что средний PM2.5 за смену превысит {THRESHOLD} мкг/м³.")
-
-point_names = {p["name"]: p for p in cfg["points"]}
 with st.sidebar:
-    st.header("Настройки")
-    point = point_names[st.selectbox("Точка", list(point_names))]
-    mode_label = st.radio("Данные", ["Сохранённый срез", "Онлайн"],
-                          help="Онлайн — свежие данные из API в момент запроса. "
-                               "Срез — заранее сохранённые входные данные (без интернета и ключей). "
-                               "Прогноз модель в обоих случаях считает сама.")
-mode = "online" if mode_label == "Онлайн" else "snapshot"
+    lang = st.radio("Тіл / Язык", list(LANGS), format_func=LANGS.get, horizontal=True,
+                    index=list(LANGS).index(DEFAULT_LANG))
+L = lang
+shift_labels = {name: t(L, f"shift_{name}", start=w["start"], end=w["end"]) for name, w in cfg["shifts"].items()}
+
+st.title("Ashyq Aspan")
+st.markdown(t(L, "lead", thr=THRESHOLD))
+
+points_by_id = {p["id"]: p for p in cfg["points"]}
+with st.sidebar:
+    st.header(t(L, "settings"))
+    point = points_by_id[st.selectbox(t(L, "point"), list(points_by_id),
+                                      format_func=lambda pid: point_name(points_by_id[pid], L))]
+    mode = st.radio(t(L, "data"), ["snapshot", "online"], format_func=lambda m: t(L, f"mode_{m}"),
+                    help=t(L, "mode_help"))
 
 demo = not real_artifacts_exist(point["id"])
 if demo:
-    st.warning("**Демо-режим.** Модель обучена на прогнозе CAMS вместо реальных измерений, "
-               "потому что ряд PM2.5 ещё не загружен. Цифры служат только для проверки страницы.")
+    st.warning(t(L, "demo_warning"))
 
 try:
-    with st.spinner("Загружаем данные…"):
-        data = cached_online(point["id"], demo) if mode == "online" else cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
+    with st.spinner(t(L, "loading")):
+        if mode == "online":
+            data = cached_online(point["id"], demo)
+        else:
+            data = cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
     bundle = cached_bundle(demo)
 except Exception as exc:  # noqa: BLE001 — показываем любую ошибку загрузки понятным текстом
-    st.error(f"Не удалось получить данные ({mode_label.lower()}): {exc}")
+    st.error(t(L, "load_error", mode=t(L, f"mode_{mode}").lower(), exc=exc))
     if mode == "online":
-        st.info("Переключитесь на «Сохранённый срез» в меню слева.")
+        st.info(t(L, "switch_hint"))
     st.stop()
 
-mode_text = "🌐 Онлайн" if mode == "online" else "💾 Сохранённый срез"
-st.info(f"{mode_text} · данные на **{fmt_local(data.as_of_utc)}** (время Алматы) · источник PM2.5: {data.pm_source}")
+st.info(t(L, "info_line", badge=t(L, f"badge_{mode}"), when=fmt_local(data.as_of_utc),
+          source=source_label(data.pm_source, L)))
 if data.meta.get("from_archive"):
-    st.caption("Срез собран из открытых архивов: измерения PM2.5 — архив OpenAQ (отстаёт на несколько дней), "
-               "погода и CAMS — архивы прогнозов Open-Meteo. Даты прогноза отсчитываются от момента среза "
-               "и могут быть уже прошедшими. Прогноз модель считает сама при открытии страницы.")
+    st.caption(t(L, "archive_caption"))
 
 age = pm_age_hours(data)
 if age > cfg["forecast"]["max_pm_age_hours"]:
-    age_text = "нет данных" if age == float("inf") else f"{age:.0f} ч назад"
-    st.warning(f"Последнее измерение PM2.5 на точке прогноза: {age_text}. "
-               "Признаки истории PM2.5 неполные, поэтому прогноз менее надёжен.")
+    age_text = t(L, "stale_none") if age == float("inf") else t(L, "stale_hours", h=f"{age:.0f}")
+    st.warning(t(L, "stale_warning", age=age_text))
 
 last_pm = data.pm[data.pm.index <= data.as_of_utc].dropna()
 if len(last_pm):
     c1, c2 = st.columns(2)
-    c1.metric("PM2.5 сейчас" if mode == "online" else "PM2.5 на момент среза", f"{last_pm.iloc[-1]:.0f} мкг/м³",
-              help=f"Последнее значение: {fmt_local(last_pm.index[-1])}")
-    c2.metric("Среднее за 24 часа", f"{last_pm.tail(24).mean():.0f} мкг/м³")
+    c1.metric(t(L, "pm_now" if mode == "online" else "pm_snapshot"), f"{last_pm.iloc[-1]:.0f} мкг/м³",
+              help=t(L, "pm_last_help", when=fmt_local(last_pm.index[-1])))
+    c2.metric(t(L, "pm_24h"), f"{last_pm.tail(24).mean():.0f} мкг/м³")
 
 # ------------------------------------------------------------------------ выбор
 
 options = target_options(data.as_of_utc)
+day_names = t(L, "day_names")
 col_day, col_shift = st.columns(2)
-day_labels = [f"{o['label']}, {o['date'].strftime('%d.%m')}" for o in options]
-day_idx = col_day.radio("День", range(len(options)), format_func=lambda i: day_labels[i], horizontal=True)
-shift = col_shift.radio("Смена", list(SHIFT_LABELS), format_func=SHIFT_LABELS.get, horizontal=True)
+day_labels = [f"{day_names[i]}, {o['date'].strftime('%d.%m')}" for i, o in enumerate(options)]
+day_idx = col_day.radio(t(L, "day"), range(len(options)), format_func=lambda i: day_labels[i], horizontal=True)
+shift = col_shift.radio(t(L, "shift"), list(shift_labels), format_func=shift_labels.get, horizontal=True)
 choice = options[day_idx]
 
 if not choice["available"]:
-    why = (f"Модель выпускает прогноз в 18:00 накануне не дальше чем на 2 дня, "
-           f"а данные получены в {fmt_local(data.as_of_utc, with_date=False)}. ")
+    date_text = choice["date"].strftime("%d.%m")
+    why = t(L, "unavail_why", time=fmt_local(data.as_of_utc, with_date=False))
     if mode == "online":
-        st.warning(f"Прогноз на {choice['date'].strftime('%d.%m')} появится после 18:00. " + why)
+        st.warning(t(L, "unavail_online", date=date_text) + why)
     else:
-        st.warning(f"В этом срезе нет прогноза на {choice['date'].strftime('%d.%m')}. " + why +
-                   "Чтобы были доступны оба дня, срез нужно сохранить после 18:00.")
+        st.warning(t(L, "unavail_snapshot", date=date_text) + why + t(L, "unavail_snapshot_hint"))
     st.stop()
 
 # ----------------------------------------------------------------------- прогноз
 
-with st.spinner("Считаем прогноз…"):
+with st.spinner(t(L, "computing")):
     pred, X = forecast(bundle, data, choice["date"], shift)
 
-color, color_name, advice = COLORS[pred.color]
+color_name, advice = t(L, "colors")[pred.color]
+header = t(L, "card_header", date=choice["date"].strftime("%d.%m.%Y"), shift=shift_labels[shift].lower())
+proba_line = t(L, "card_proba", thr=THRESHOLD, p=fmt_proba(pred.probability, L))
 st.markdown(
-    f"""<div style="border-radius:12px;padding:20px 24px;background:{color};color:white;margin:8px 0 4px">
-    <div style="font-size:15px;opacity:.9">{choice["date"].strftime("%d.%m.%Y")} · смена: {SHIFT_LABELS[shift].lower()}</div>
+    f"""<div style="border-radius:12px;padding:20px 24px;background:{COLOR_HEX[pred.color]};color:white;margin:8px 0 4px">
+    <div style="font-size:15px;opacity:.9">{header}</div>
     <div style="font-size:30px;font-weight:700;margin:4px 0">{color_name}: {advice}</div>
-    <div style="font-size:18px">Вероятность превышения {THRESHOLD} мкг/м³: <b>{fmt_proba(pred.probability)}</b></div>
+    <div style="font-size:18px">{proba_line}</div>
     </div>""", unsafe_allow_html=True)
 th = bundle["thresholds"]
-st.caption(
-    f"Прогноз выпущен {fmt_local(pred.issue_time_utc)} (горизонт {pred.horizon} дн.). "
-    f"Жёлтый — от {th['yellow_from']:.0%}, красный — от {th['red_from']:.0%}. "
-    "Границы низкие намеренно: пропустить грязную смену хуже, чем объявить ложную тревогу, "
-    "поэтому красный сигнал настроен находить не меньше 80 % смен с превышением.")
-st.caption("⚠️ Это рекомендация для школы, а не медицинское или официальное решение.")
+st.caption(t(L, "issued", when=fmt_local(pred.issue_time_utc), h=pred.horizon, y=f"{th['yellow_from']:.0%}",
+             r=f"{th['red_from']:.0%}"))
+st.caption(t(L, "disclaimer"))
 
-st.subheader("Почему такой прогноз")
+st.subheader(t(L, "why_header"))
 for name, value, contribution in pred.top_factors:
     arrow = "🔺" if contribution > 0 else "🔻"
-    st.markdown(f"{arrow} {describe_factor(name, value, contribution)}")
-st.caption("Три фактора с наибольшим вкладом в этот прогноз (метод SHAP).")
+    st.markdown(f"{arrow} {describe_factor(name, value, contribution, L)}")
+st.caption(t(L, "why_caption"))
 
 # ------------------------------------------------------------------------ контекст
 
-st.subheader("PM2.5: последние 72 часа и прогноз CAMS")
+st.subheader(t(L, "chart_header"))
 start = data.as_of_utc - pd.Timedelta(hours=72)
 end = data.as_of_utc + pd.Timedelta(hours=60)
 measured = data.pm[(data.pm.index >= start) & (data.pm.index <= data.as_of_utc)]
 cams = data.cams["cams_pm2_5"]
 cams = cams[(cams.index >= start) & (cams.index <= end)]
+series = "series"
 chart_df = pd.concat([
-    pd.DataFrame({"time": measured.index, "pm25": measured.values, "ряд": "Измерения" if not data.demo_cams
-                  else "«Измерения» (демо: CAMS)"}),
-    pd.DataFrame({"time": cams.index, "pm25": cams.values, "ряд": "Прогноз CAMS"}),
+    pd.DataFrame({"time": measured.index, "pm25": measured.values,
+                  series: t(L, "series_measured_demo" if data.demo_cams else "series_measured")}),
+    pd.DataFrame({"time": cams.index, "pm25": cams.values, series: t(L, "series_cams")}),
 ])
 chart_df["time"] = chart_df["time"].dt.tz_convert(local_tz()).dt.tz_localize(None)
+# порядок рядов фиксирован: измерения — первая сплошная линия на любом языке
+order = list(dict.fromkeys(chart_df[series]))
 lines = alt.Chart(chart_df).mark_line().encode(
-    x=alt.X("time:T", title="Время Алматы", axis=alt.Axis(format="%d.%m %H:%M", labelAngle=0, tickCount=6)),
+    x=alt.X("time:T", title=t(L, "axis_time"), axis=alt.Axis(format="%d.%m %H:%M", labelAngle=0, tickCount=6)),
     y=alt.Y("pm25:Q", title="PM2.5, мкг/м³"),
-    color=alt.Color("ряд:N", title=None, legend=alt.Legend(orient="bottom", labelLimit=300)),
-    strokeDash=alt.StrokeDash("ряд:N", legend=None),
-    tooltip=[alt.Tooltip("time:T", title="Время", format="%d.%m %H:%M"), "ряд:N",
+    color=alt.Color(f"{series}:N", title=None, scale=alt.Scale(domain=order),
+                    legend=alt.Legend(orient="bottom", labelLimit=300)),
+    strokeDash=alt.StrokeDash(f"{series}:N", scale=alt.Scale(domain=order, range=[[1, 0], [4, 3]]), legend=None),
+    tooltip=[alt.Tooltip("time:T", title=t(L, "tooltip_time"), format="%d.%m %H:%M"), f"{series}:N",
              alt.Tooltip("pm25:Q", title="PM2.5", format=".0f")],
 )
 rule = alt.Chart(pd.DataFrame({"y": [THRESHOLD]})).mark_rule(color="#c62828", strokeDash=[4, 4]).encode(y="y:Q")
 now_local = pd.Timestamp(data.as_of_utc).tz_convert(local_tz()).tz_localize(None)
 now_rule = alt.Chart(pd.DataFrame({"x": [now_local]})).mark_rule(color="grey").encode(x="x:T")
 st.altair_chart(lines + rule + now_rule, use_container_width=True)
-st.caption(f"Красная пунктирная линия — порог {THRESHOLD} мкг/м³, серая вертикальная — момент данных.")
+st.caption(t(L, "chart_caption", thr=THRESHOLD))
 
 # --------------------------------------------------------- текущие значения по районам
 
-st.subheader("Сейчас по районам")
+st.subheader(t(L, "districts_header"))
 districts = data.districts
 if districts is not None and len(districts):
     max_age = cfg["waqi"]["max_age_hours"]
     d = districts.copy()
     d_age = (pd.Timestamp(data.as_of_utc) - d["time_utc"]).dt.total_seconds() / 3600
-    d["Измерено"] = d["time_utc"].dt.tz_convert(local_tz()).dt.strftime("%d.%m %H:%M") +         d_age.map(lambda h: " (устарело)" if h > max_age else "")
-    d["Оценка"] = d["pm25_ugm3"].map(lambda v: "🔴 выше порога" if v > THRESHOLD else "🟢 ниже порога")
-    table = d.rename(columns={"name": "Станция", "pm25_ugm3": "PM2.5, мкг/м³", "pm25_aqi": "AQI"})
-    st.dataframe(table[["Станция", "PM2.5, мкг/м³", "AQI", "Оценка", "Измерено"]],
+    measured_col, rating_col, station_col = t(L, "col_measured"), t(L, "col_rating"), t(L, "col_station")
+    d[measured_col] = d["time_utc"].dt.tz_convert(local_tz()).dt.strftime("%d.%m %H:%M") + \
+        d_age.map(lambda h: t(L, "stale_mark") if h > max_age else "")
+    d[rating_col] = d["pm25_ugm3"].map(lambda v: t(L, "above") if v > THRESHOLD else t(L, "below"))
+    table = d.rename(columns={"name": station_col, "pm25_ugm3": "PM2.5, мкг/м³", "pm25_aqi": "AQI"})
+    st.dataframe(table[[station_col, "PM2.5, мкг/м³", "AQI", rating_col, measured_col]],
                  hide_index=True, use_container_width=True)
-    st.caption("Только текущие значения станций aqicn, без прогноза. aqicn публикует индекс AQI; "
-               f"концентрация пересчитана по таблице EPA ({cfg['waqi']['aqi_breakpoints'].replace('epa_', '')}). "
-               "Прогноз модели дан для одной точки.")
+    st.caption(t(L, "districts_caption", table=cfg["waqi"]["aqi_breakpoints"].replace("epa_", "")))
 elif data.meta.get("districts_error"):
-    st.caption(f"Текущие значения по районам недоступны: {data.meta['districts_error']}")
+    st.caption(t(L, "districts_error", err=data.meta["districts_error"]))
 else:
-    st.caption("В этом срезе нет текущих значений по районам: срез сохранён без токена aqicn (WAQI_TOKEN).")
+    st.caption(t(L, "districts_none"))
 
 # ------------------------------------------------------------------------ о модели
 
-with st.expander("О модели"):
+with st.expander(t(L, "about")):
     metrics = load_metrics(demo)
     info = metrics.get("info", {})
     rows = metrics.get("evaluation") or metrics.get("baselines") or []
-    st.markdown(
-        "Градиентный бустинг LightGBM уточняет глобальный прогноз CAMS по местным измерениям PM2.5 "
-        "и прогнозу погоды. Вероятности откалиброваны изотонической регрессией, объяснение — SHAP.")
+    st.markdown(t(L, "about_text"))
     if info:
-        st.markdown(f"Обучение: {info.get('train_period', ['?', '?'])[0]} — {info.get('train_period', ['?', '?'])[1]}. "
-                    f"Тест (отложенный год): {info.get('test_period', ['?', '?'])[0]} — "
-                    f"{info.get('test_period', ['?', '?'])[1]}. "
-                    f"Модель обучена {str(info.get('trained_at', '?'))[:10]}.")
+        train_p, test_p = info.get("train_period", ["?", "?"]), info.get("test_period", ["?", "?"])
+        st.markdown(t(L, "about_periods", a=train_p[0], b=train_p[1], c=test_p[0], d=test_p[1],
+                      e=str(info.get("trained_at", "?"))[:10]))
     if rows:
-        show_metrics_table(rows)
-        st.caption("Полнота — доля найденных грязных смен; точность — доля верных тревог; "
-                   "Brier — ошибка вероятностей (меньше — лучше).")
+        show_metrics_table(rows, L)
+        st.caption(t(L, "metrics_caption"))
     transfer, t_info = metrics.get("transfer"), metrics.get("transfer_info", {})
     if transfer:
         period = t_info.get("period", ["?", "?"])
         ratio = t_info.get("pm_to_cams_ratio_heating", {})
-        st.markdown(
-            f"**Перенос на датчик AirGradient.** Модель, обученная на станции {t_info.get('source_point_id')}, "
-            f"проверена без переобучения на датчике {t_info.get('point_id')} за {period[0]} — {period[1]}. "
-            "Климатология для сравнения взята из обучающего периода станции.")
-        show_metrics_table(transfer)
+        st.markdown(t(L, "transfer_text", src=t_info.get("source_point_id"), dst=t_info.get("point_id"),
+                      a=period[0], b=period[1]))
+        show_metrics_table(transfer, L)
         if ratio:
-            st.caption("Отношение PM2.5 к прогнозу CAMS в отопительный сезон: " +
-                       ", ".join(f"{k} — {v:.2f}" for k, v in ratio.items() if v is not None) +
-                       ". Близкие значения говорят, что датчик не завышает заметно относительно эталонной станции.")
+            pairs = ", ".join(f"{k} — {v:.2f}" for k, v in ratio.items() if v is not None)
+            st.caption(t(L, "ratio_caption", pairs=pairs))
     fig_dir = path("figures") / ("demo_cams" if demo else "")
     figs = [f for f in ("confusion_matrix.png", "calibration_curve.png", "feature_importance.png")
             if (fig_dir / f).exists()]
     for f in figs:
         st.image(str(fig_dir / f))
-    st.markdown(
-        "**Ограничения.**\n"
-        "- Погодные признаки при обучении взяты из архива прогнозов, он точнее настоящего прогноза на 1–2 дня.\n"
-        "- Сетка CAMS около 45 км не различает районы города.\n"
-        "- Прогноз дан для точки измерения, а не для конкретной школы.\n"
-        f"- Порог {THRESHOLD} мкг/м³ — ориентир по индексу AQI (EPA), а не норматив для смены.")
+    st.markdown(t(L, "limits", thr=THRESHOLD))
 
 st.divider()
-st.caption("Данные: прогноз погоды и качества воздуха — [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), "
-           "содержит данные Copernicus Atmosphere Monitoring Service; измерения PM2.5 — "
-           "[OpenAQ](https://openaq.org/) (эталонная станция 8876 и датчики [AirGradient](https://www.airgradient.com/)); "
-           "текущие значения по районам — "
-           "[World Air Quality Index Project (aqicn.org)](https://aqicn.org/) и исходные агентства мониторинга.")
+st.caption(t(L, "footer"))

@@ -28,6 +28,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+import i18n
 from config import ROOT, load_config, path
 
 
@@ -310,54 +311,19 @@ def get_inputs(point: dict, mode: str, demo_cams: bool = False) -> InputData:
 
 # ------------------------------------------------------------- понятные объяснения
 
-FEATURE_LABELS = {
-    "pm_last": ("PM2.5 в последний час перед прогнозом", "мкг/м³"),
-    "pm_mean_3h": ("средний PM2.5 за последние 3 часа", "мкг/м³"),
-    "pm_mean_6h": ("средний PM2.5 за последние 6 часов", "мкг/м³"),
-    "pm_mean_24h": ("средний PM2.5 за последние сутки", "мкг/м³"),
-    "pm_mean_7d": ("средний PM2.5 за неделю", "мкг/м³"),
-    "pm_same_shift_today": ("PM2.5 в эту же смену в день выпуска прогноза", "мкг/м³"),
-    "pm_same_shift_yesterday": ("PM2.5 в эту же смену за день до выпуска прогноза", "мкг/м³"),
-    "w_temperature_2m": ("температура воздуха в смену", "°C"),
-    "w_relative_humidity_2m": ("влажность в смену", "%"),
-    "w_dew_point_2m": ("точка росы в смену", "°C"),
-    "w_surface_pressure": ("атмосферное давление в смену", "гПа"),
-    "w_cloud_cover": ("облачность в смену", "%"),
-    "w_wind_speed_10m": ("скорость ветра в смену", "км/ч"),
-    "w_boundary_layer_height": ("высота слоя перемешивания воздуха в смену", "м"),
-    "w_wind_speed_850hPa": ("ветер на высоте около 1,5 км", "км/ч"),
-    "w_inversion_850": ("инверсия в смену: насколько воздух на высоте 1,5 км теплее, чем у земли", "°C"),
-    "w_wind_u": ("ветер с запада на восток в смену (минус — с востока)", "км/ч"),
-    "w_wind_v": ("ветер с юга на север в смену (минус — с гор, с юга)", "км/ч"),
-    "w_precipitation_sum": ("осадки в смену", "мм"),
-    "night_temperature_2m": ("температура ночью перед сменой", "°C"),
-    "night_wind_speed_10m": ("ветер ночью перед сменой", "км/ч"),
-    "night_inversion_850": ("инверсия ночью перед сменой", "°C"),
-    "night_boundary_layer_height": ("высота слоя перемешивания ночью", "м"),
-    "night_relative_humidity_2m": ("влажность ночью перед сменой", "%"),
-    "shift_cams_pm2_5": ("прогноз PM2.5 модели CAMS на смену", "мкг/м³"),
-    "cams_minus_pm_last": ("на сколько прогноз CAMS выше текущего PM2.5", "мкг/м³"),
-    "month": ("месяц", ""),
-    "day_of_week": ("день недели", ""),
-    "is_day_off": ("выходной или праздник", ""),
-    "heating_period": ("отопительный период", ""),
-    "day_of_year_sin": ("время года", ""),
-    "day_of_year_cos": ("время года", ""),
-    "horizon": ("дальность прогноза, дней", ""),
-    "is_second_shift": ("вторая смена", ""),
-}
+FEATURE_LABELS = i18n.FEATURE_LABELS["ru"]  # для совместимости: подписи на русском
 
 
-def describe_factor(name: str, value, contribution: float) -> str:
+def describe_factor(name: str, value, contribution: float, lang: str = "ru") -> str:
     """Одна строка простыми словами: что за фактор, его значение и куда он сдвигает прогноз."""
-    label, unit = FEATURE_LABELS.get(name, (name, ""))
-    effect = "повышает риск смога" if contribution > 0 else "снижает риск смога"
+    label, unit = i18n.feature_label(lang, name)
+    effect = i18n.t(lang, "effect_up" if contribution > 0 else "effect_down")
     if name in ("is_day_off", "heating_period", "is_second_shift"):
-        shown = "да" if value == 1 else "нет"
+        shown = i18n.t(lang, "yes" if value == 1 else "no")
     elif name.startswith("day_of_year"):
         shown = None
     elif value is None or (isinstance(value, float) and np.isnan(value)):
-        shown = "нет данных"
+        shown = i18n.t(lang, "no_data")
     else:
         shown = f"{float(value):.0f} {unit}".strip() if abs(float(value)) >= 10 else f"{float(value):.1f} {unit}".strip()
     text = label[0].upper() + label[1:]

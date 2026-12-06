@@ -62,6 +62,7 @@ waqi:
 points:
   - id: airgradient_6175390
     name: "Алматы, кардиоцентр (датчик AirGradient, ~250 м от станции 8876)"
+    name_kk: "Алматы, кардиоорталық (AirGradient датчигі, 8876 станциясынан ~250 м)"
     source: openaq
     location_id: 6175390   # AirGradient, данные с 23.12.2025
     lat: 43.2536
@@ -69,6 +70,7 @@ points:
     role: serve
   - id: openaq_8876
     name: "Алматы, эталонная станция (OpenAQ 8876, данные до 14.11.2025)"
+    name_kk: "Алматы, эталондық станция (OpenAQ 8876, деректер 14.11.2025 дейін)"
     source: openaq
     location_id: 8876
     lat: 43.252855   # координаты из архива OpenAQ
