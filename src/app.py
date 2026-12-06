@@ -15,7 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import load_config, path  # noqa: E402
-from i18n import DEFAULT_LANG, LANGS, point_name, source_label, t  # noqa: E402
+from i18n import DEFAULT_LANG, LANGS, figure_file, point_name, source_label, t  # noqa: E402
 from predict import (describe_factor, forecast, get_inputs, load_bundle, model_path,  # noqa: E402
                      pm_age_hours, snapshot_dir, target_options)
 from prepare import local_tz  # noqa: E402
@@ -264,10 +264,12 @@ with st.expander(t(L, "about")):
             pairs = ", ".join(f"{k} — {v:.2f}" for k, v in ratio.items() if v is not None)
             st.caption(t(L, "ratio_caption", pairs=pairs))
     fig_dir = path("figures") / ("demo_cams" if demo else "")
-    figs = [f for f in ("confusion_matrix.png", "calibration_curve.png", "feature_importance.png")
-            if (fig_dir / f).exists()]
-    for f in figs:
-        st.image(str(fig_dir / f))
+    for stem in ("confusion_matrix", "calibration_curve", "feature_importance"):
+        # график на языке страницы; если его нет (старая модель) — русский
+        for name in (figure_file(stem, L), figure_file(stem, "ru")):
+            if (fig_dir / name).exists():
+                st.image(str(fig_dir / name))
+                break
     st.markdown(t(L, "limits", thr=THRESHOLD))
 
 st.divider()

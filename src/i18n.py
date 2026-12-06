@@ -330,3 +330,76 @@ def source_label(source: str, lang: str) -> str:
         return "ДЕМО: өлшемдердің орнына CAMS"
     source = source.replace("архив OpenAQ", "OpenAQ мұрағаты")
     return re.sub(r"OpenAQ, станция (\d+)", r"OpenAQ, \1 станциясы", source)
+
+
+# Подписи графиков оценки модели (src/train.py): docs/figures/*.png — русские, *_kk.png — казахские
+FIGURES = {
+    "ru": {
+        "cm_title": "Матрица ошибок на тесте (красный сигнал = превышение)",
+        "cm_panels": ("Весь тестовый год", "Отопительный сезон"),
+        "cm_pred": ("прогноз: чисто", "прогноз: превышение"),
+        "cm_fact": ("факт: чисто", "факт: превышение"),
+        "cal_title": "Кривая калибровки на тесте",
+        "cal_ideal": "идеальная калибровка",
+        "cal_series": ("до калибровки", "после калибровки"),
+        "cal_x": "Предсказанная вероятность превышения",
+        "cal_y": "Фактическая доля превышений",
+        "imp_title": "Важность признаков",
+        "imp_x": "Средний |вклад SHAP| на тесте",
+    },
+    "kk": {
+        "cm_title": "Тесттегі қателер матрицасы (қызыл белгі = шекті мәннен асу)",
+        "cm_panels": ("Бүкіл тест жылы", "Жылу беру маусымы"),
+        "cm_pred": ("болжам: таза", "болжам: асу"),
+        "cm_fact": ("факт: таза", "факт: асу"),
+        "cal_title": "Тесттегі калибрлеу қисығы",
+        "cal_ideal": "мінсіз калибрлеу",
+        "cal_series": ("калибрлеуге дейін", "калибрлеуден кейін"),
+        "cal_x": "Болжанған асу ықтималдығы",
+        "cal_y": "Асудың нақты үлесі",
+        "imp_title": "Белгілердің маңыздылығы",
+        "imp_x": "Тесттегі SHAP үлесінің орташа модулі",
+    },
+}
+
+# Короткие названия признаков для графика важности
+SHORT_FEATURES = {
+    "ru": {
+        "w_inversion_850": "Инверсия в смену", "day_of_year_cos": "Время года (cos)",
+        "day_of_year_sin": "Время года (sin)", "night_temperature_2m": "Температура ночью",
+        "heating_period": "Отопительный период", "shift_cams_pm2_5": "Прогноз CAMS на смену",
+        "night_wind_speed_10m": "Ветер ночью", "pm_mean_7d": "PM2.5 за неделю", "w_wind_u": "Ветер запад–восток",
+        "w_wind_v": "Ветер юг–север", "night_inversion_850": "Инверсия ночью", "is_second_shift": "Вторая смена",
+        "w_wind_speed_850hPa": "Ветер на 1,5 км", "w_precipitation_sum": "Осадки",
+        "w_relative_humidity_2m": "Влажность", "pm_mean_6h": "PM2.5 за 6 часов", "pm_mean_3h": "PM2.5 за 3 часа",
+        "pm_mean_24h": "PM2.5 за сутки", "pm_last": "PM2.5 в последний час",
+        "pm_same_shift_today": "Та же смена сегодня", "pm_same_shift_yesterday": "Та же смена вчера",
+        "w_temperature_2m": "Температура в смену", "w_dew_point_2m": "Точка росы", "w_surface_pressure": "Давление",
+        "w_cloud_cover": "Облачность", "w_wind_speed_10m": "Ветер в смену",
+        "night_relative_humidity_2m": "Влажность ночью", "cams_minus_pm_last": "CAMS минус PM2.5 сейчас",
+        "month": "Месяц", "day_of_week": "День недели", "is_day_off": "Выходной или праздник",
+        "horizon": "Горизонт прогноза",
+    },
+    "kk": {
+        "w_inversion_850": "Ауысымдағы инверсия", "day_of_year_cos": "Жыл мезгілі (cos)",
+        "day_of_year_sin": "Жыл мезгілі (sin)", "night_temperature_2m": "Түнгі температура",
+        "heating_period": "Жылу беру маусымы", "shift_cams_pm2_5": "Ауысымға CAMS болжамы",
+        "night_wind_speed_10m": "Түнгі жел", "pm_mean_7d": "Апталық PM2.5", "w_wind_u": "Батыс–шығыс желі",
+        "w_wind_v": "Оңтүстік–солтүстік желі", "night_inversion_850": "Түнгі инверсия",
+        "is_second_shift": "Екінші ауысым", "w_wind_speed_850hPa": "1,5 км биіктіктегі жел",
+        "w_precipitation_sum": "Жауын-шашын", "w_relative_humidity_2m": "Ылғалдылық",
+        "pm_mean_6h": "6 сағаттық PM2.5", "pm_mean_3h": "3 сағаттық PM2.5", "pm_mean_24h": "Тәуліктік PM2.5",
+        "pm_last": "Соңғы сағаттағы PM2.5", "pm_same_shift_today": "Бүгінгі сол ауысым",
+        "pm_same_shift_yesterday": "Кешегі сол ауысым", "w_temperature_2m": "Ауысымдағы температура",
+        "w_dew_point_2m": "Шық нүктесі", "w_surface_pressure": "Қысым", "w_cloud_cover": "Бұлттылық",
+        "w_wind_speed_10m": "Ауысымдағы жел", "night_relative_humidity_2m": "Түнгі ылғалдылық",
+        "cams_minus_pm_last": "CAMS минус қазіргі PM2.5", "month": "Ай", "day_of_week": "Апта күні",
+        "is_day_off": "Демалыс немесе мереке", "horizon": "Болжам мерзімі",
+    },
+}
+
+
+def figure_file(stem: str, lang: str) -> str:
+    """Имя файла графика: confusion_matrix.png (русский) или confusion_matrix_kk.png."""
+    return f"{stem}.png" if lang == "ru" else f"{stem}_{lang}.png"
+

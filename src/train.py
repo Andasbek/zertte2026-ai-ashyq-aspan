@@ -27,6 +27,7 @@ import pandas as pd
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import average_precision_score
 
+import i18n
 from config import ROOT, load_config, path, points
 from evaluate import (Forecast, baselines, check_heating_season, date_folds,
                       decision_threshold_for_recall, evaluate_forecasts, format_table,
@@ -101,54 +102,85 @@ def fit_thresholds(y: np.ndarray, proba: np.ndarray) -> dict:
 
 # ------------------------------------------------------------------------ графики
 
-def plot_confusion(test: pd.DataFrame, decision: np.ndarray, out_path):
+def plot_confusion(test: pd.DataFrame, decision: np.ndarray, out_path, lang: str = "ru"):
+    L = i18n.FIGURES[lang]
     heating = load_config()["split"]["heating_season_months"]
     y = test["target"].to_numpy(dtype=int)
     in_heating = pd.to_datetime(test["date"]).dt.month.isin(heating).to_numpy()
     fig, axes = plt.subplots(1, 2, figsize=(9, 4))
-    for ax, (title, m) in zip(axes, (("Весь тестовый год", np.ones(len(y), bool)),
-                                     ("Отопительный сезон", in_heating))):
+    for ax, title, m in zip(axes, L["cm_panels"], (np.ones(len(y), bool), in_heating)):
         cm = np.array([[((y[m] == a) & (decision[m] == b)).sum() for b in (0, 1)] for a in (0, 1)])
         ax.imshow(cm, cmap="Blues")
         for i in range(2):
             for j in range(2):
                 ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=14,
                         color="white" if cm[i, j] > cm.max() / 2 else "black")
-        ax.set_xticks([0, 1], ["прогноз: чисто", "прогноз: превышение"])
-        ax.set_yticks([0, 1], ["факт: чисто", "факт: превышение"])
+        ax.set_xticks([0, 1], L["cm_pred"])
+        ax.set_yticks([0, 1], L["cm_fact"])
         ax.set_title(title)
-    fig.suptitle("Матрица ошибок на тесте (красный сигнал = превышение)")
+    fig.suptitle(L["cm_title"])
     fig.tight_layout()
     fig.savefig(out_path, dpi=120)
     plt.close(fig)
 
 
-def plot_calibration(y: np.ndarray, raw: np.ndarray, calibrated: np.ndarray, out_path, n_bins: int = 10):
+def plot_calibration(y: np.ndarray, raw: np.ndarray, calibrated: np.ndarray, out_path, lang: str = "ru",
+                     n_bins: int = 10):
     from sklearn.calibration import calibration_curve
 
+    L = i18n.FIGURES[lang]
     fig, ax = plt.subplots(figsize=(5, 5))
-    ax.plot([0, 1], [0, 1], "--", color="grey", label="идеальная калибровка")
-    for name, p in (("до калибровки", raw), ("после калибровки", calibrated)):
+    ax.plot([0, 1], [0, 1], "--", color="grey", label=L["cal_ideal"])
+    for name, p in zip(L["cal_series"], (raw, calibrated)):
         frac, mean = calibration_curve(y, p, n_bins=n_bins, strategy="quantile")
         ax.plot(mean, frac, "o-", label=name)
-    ax.set_xlabel("Предсказанная вероятность превышения")
-    ax.set_ylabel("Фактическая доля превышений")
-    ax.set_title("Кривая калибровки на тесте")
+    ax.set_xlabel(L["cal_x"])
+    ax.set_ylabel(L["cal_y"])
+    ax.set_title(L["cal_title"])
     ax.legend()
     fig.tight_layout()
     fig.savefig(out_path, dpi=120)
     plt.close(fig)
 
 
-def plot_importance(importance: pd.Series, out_path, top: int = 15):
+def plot_importance(importance: pd.Series, out_path, lang: str = "ru", top: int = 15):
+    L = i18n.FIGURES[lang]
+    names = i18n.SHORT_FEATURES[lang]
     imp = importance.sort_values(ascending=True).tail(top)
     fig, ax = plt.subplots(figsize=(7, 0.35 * len(imp) + 1.2))
-    ax.barh(imp.index, imp.values, color="#4C78A8")
-    ax.set_xlabel("Средний |вклад SHAP| на тесте")
-    ax.set_title("Важность признаков")
+    ax.barh([names.get(k, k) for k in imp.index], imp.values, color="#4C78A8")
+    ax.set_xlabel(L["imp_x"])
+    ax.set_title(L["imp_title"])
     fig.tight_layout()
     fig.savefig(out_path, dpi=120)
     plt.close(fig)
+
+
+def draw_figures(bundle: dict, test: pd.DataFrame, fig_dir) -> pd.Series:
+    """Графики оценки на всех языках интерфейса; возвращает важность признаков по SHAP."""
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    proba = calibrated_proba(bundle, test)
+    decision = (traffic_light(proba, bundle["thresholds"]) == "red").astype(int)
+    importance = pd.Series(np.abs(shap_values(bundle, test)).mean(axis=0), index=bundle["features"])
+    bundle.pop("_explainer", None)
+    y = test["target"].to_numpy(dtype=int)
+    raw = raw_proba(bundle, test)
+    for lang in i18n.LANGS:
+        plot_confusion(test, decision, fig_dir / i18n.figure_file("confusion_matrix", lang), lang)
+        plot_calibration(y, raw, proba, fig_dir / i18n.figure_file("calibration_curve", lang), lang)
+        plot_importance(importance, fig_dir / i18n.figure_file("feature_importance", lang), lang)
+    print(f"  графики ({', '.join(i18n.LANGS)}): {fig_dir.relative_to(ROOT)}")
+    return importance
+
+
+def redraw_figures(point_id: str, demo_cams: bool = False):
+    """Перерисовать графики по сохранённой модели, без переобучения."""
+    from predict import load_bundle
+
+    suffix = "_demo_cams" if demo_cams else ""
+    feats = pd.read_csv(path("interim") / point_id / f"features{suffix}.csv", parse_dates=["date"])
+    _, test = time_split(feats)
+    draw_figures(load_bundle(demo_cams), test, path("figures") / ("demo_cams" if demo_cams else ""))
 
 
 # ---------------------------------------------------------------------------- main
@@ -208,16 +240,8 @@ def train_point(point_id: str, demo_cams: bool = False, exclude: list[str] | Non
     print(format_table(table[table["horizon"] == "all"]))
     print("  доля цветов на тесте:", pd.Series(colors).value_counts(normalize=True).round(3).to_dict())
 
-    # 5. SHAP и графики
-    fig_dir = path("figures") / ("demo_cams" if demo_cams else "")
-    fig_dir.mkdir(parents=True, exist_ok=True)
-    importance = pd.Series(np.abs(shap_values(bundle, test)).mean(axis=0), index=features)
-    bundle.pop("_explainer", None)
-    plot_confusion(test, model_fc.decision, fig_dir / "confusion_matrix.png")
-    plot_calibration(test["target"].to_numpy(dtype=int), raw_proba(bundle, test), proba,
-                     fig_dir / "calibration_curve.png")
-    plot_importance(importance, fig_dir / "feature_importance.png")
-    print(f"  графики: {fig_dir.relative_to(ROOT)}")
+    # 5. SHAP и графики на всех языках интерфейса
+    importance = draw_figures(bundle, test, path("figures") / ("demo_cams" if demo_cams else ""))
 
     out = model_path(demo_cams)
     joblib.dump(bundle, out)
@@ -243,11 +267,16 @@ def main():
     p.add_argument("--demo-cams", action="store_true")
     p.add_argument("--exclude", nargs="+", default=[], metavar="FEATURE",
                    help="исключить признаки (в дополнение к model.exclude_features)")
+    p.add_argument("--figures-only", action="store_true",
+                   help="только перерисовать графики по сохранённой модели, без переобучения")
     args = p.parse_args()
     pd.set_option("display.width", 220)
     for point in points(role="train"):
         print(f"== {point['id']}" + (" [ДЕМО: CAMS вместо измерений]" if args.demo_cams else ""))
-        train_point(point["id"], args.demo_cams, args.exclude)
+        if args.figures_only:
+            redraw_figures(point["id"], args.demo_cams)
+        else:
+            train_point(point["id"], args.demo_cams, args.exclude)
 
 
 if __name__ == "__main__":

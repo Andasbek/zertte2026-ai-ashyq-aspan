@@ -26,4 +26,4 @@ soffice --headless --convert-to pdf --outdir docs docs/presentation.pptx docs/pr
 - `architecture.png`, `architecture.svg` — схема решения на русском: `python src/architecture.py`.
 - `architecture_kk.png`, `architecture_kk.svg` — схема на казахском для презентации: `python src/architecture.py --lang kk`.
 - `app_screenshot_kk.jpg`, `app_screenshot.jpg` — снимки страницы на казахском и русском для слайда о прототипе.
-- `figures/` — матрица ошибок, кривая калибровки, важность признаков. Создаёт `src/train.py`.
+- `figures/` — матрица ошибок, кривая калибровки, важность признаков: `*.png` на русском, `*_kk.png` на казахском. Рисует `src/train.py` при обучении; перерисовать по сохранённой модели без переобучения — `python src/train.py --figures-only`.

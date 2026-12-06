@@ -70,3 +70,17 @@ def test_point_names():
     assert i18n.point_name(point, "kk") == "Алматы қ."
     assert i18n.point_name(point, "ru") == "Алматы"
     assert i18n.point_name({"name": "X"}, "kk") == "X"
+
+
+def test_figure_labels_complete():
+    assert set(i18n.FIGURES["kk"]) == set(i18n.FIGURES["ru"])
+    assert set(i18n.SHORT_FEATURES["kk"]) == set(i18n.SHORT_FEATURES["ru"])
+    # подписи есть для всех признаков, по которым считается важность
+    assert set(i18n.FEATURE_LABELS["ru"]) <= set(i18n.SHORT_FEATURES["ru"]) | {
+        "w_boundary_layer_height", "night_boundary_layer_height"}
+
+
+def test_figure_file():
+    assert i18n.figure_file("confusion_matrix", "ru") == "confusion_matrix.png"
+    assert i18n.figure_file("confusion_matrix", "kk") == "confusion_matrix_kk.png"
+
