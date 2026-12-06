@@ -1,6 +1,6 @@
 # Демо
 
-- Видео (2–3 минуты): TODO — ссылка. Сценарий с текстом озвучки по секундам — [video_script.md](video_script.md)
+- Видео (2–3 минуты): TODO — ссылка. Сценарий с текстом озвучки по секундам: на казахском — [video_script_kk.md](video_script_kk.md), на русском — [video_script.md](video_script.md)
 - Онлайн-демо: TODO — ссылка на Streamlit Community Cloud
 - Локальный запуск: `bash demo/run.sh`
 
