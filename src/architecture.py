@@ -1,8 +1,12 @@
 """Схема решения для README и презентации.
 
-Запуск: python src/architecture.py
-Результат: docs/architecture.png (16:9, для слайда) и docs/architecture.svg
+Запуск:
+    python src/architecture.py             # docs/architecture.png и .svg (русский)
+    python src/architecture.py --lang kk   # docs/architecture_kk.png и .svg (казахский)
+Картинка 16:9, подходит для слайда.
 """
+import argparse
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -18,6 +22,55 @@ RUN = ("#FFF1DC", "#C77700")
 ARTIFACT = ("#EEEEEE", "#616161")
 USER = ("#F1E6F7", "#7B3FA0")
 TEXT = "#1F1F1F"
+
+TEXTS = {
+    "ru": {
+        "title": "Ashyq Aspan — как устроено решение",
+        "subtitle": "Вероятность того, что средний PM2.5 за учебную смену завтра или послезавтра "
+                    "превысит 35,5 мкг/м³. Прогноз выпускается в 18:00 накануне.",
+        "legend": ("архив для обучения", "свежие данные"),
+        "legend_x": (10.9, 13.4),
+        "sources": "Источники данных",
+        "pm": ("Измерения PM2.5", "OpenAQ, эталонная станция\nили Almaty Air Initiative\nпочасовой ряд"),
+        "wx": ("Прогноз погоды", "Open-Meteo: ветер,\nтемпература, влажность,\nинверсия T850−T2m"),
+        "cams": ("Прогноз CAMS PM2.5", "Open-Meteo Air Quality,\nглобальная модель ~45 км"),
+        "aq": ("aqicn", "текущие значения\nпо районам (без прогноза)"),
+        "train_lane": "Обучение · python src/train.py",
+        "s": [("1. Загрузка", "download.py\nархив измерений,\nпогоды и CAMS\nс 2022 года"),
+              ("2. Подготовка", "prepare.py\nсмены 08–13 и 13–18\nцель: среднее\nPM2.5 > 35,5"),
+              ("3. Признаки", "features.py\nтолько то, что\nизвестно к 18:00\nнакануне"),
+              ("4. Модель", "LightGBM исправляет\nCAMS по местным\nданным; калибровка\nи границы\nсветофора"),
+              ("Проверка", "evaluate.py\nотложенный год\nпротив трёх\nбазовых вариантов")],
+        "run_lane": "Прогноз · страница streamlit run src/app.py",
+        "r": [("Входные данные", "«Онлайн»: API в момент\nзапроса\n«Сохранённый срез»:\ndata/snapshot/"),
+              ("Расчёт прогноза", "predict.py: те же признаки\nна 18:00 → вероятность\n→ цвет светофора\n→ 3 фактора SHAP"),
+              ("Страница", "светофор и вероятность,\nобъяснение простыми\nсловами, PM2.5 за 72 ч,\nметрики «О модели»"),
+              ("Завуч, учитель", "урок физкультуры\nна улице или\nв помещении?\nРекомендация,\nне норматив")],
+    },
+    "kk": {
+        "title": "Ashyq Aspan — шешім қалай құрылған",
+        "subtitle": "Оқу ауысымындағы орташа PM2.5 ертең немесе арғы күні 35,5 мкг/м³ шегінен асу "
+                    "ықтималдығы. Болжам алдыңғы күні 18:00-де шығады.",
+        "legend": ("оқытуға арналған мұрағат", "жаңа деректер"),
+        "legend_x": (10.2, 13.6),
+        "sources": "Деректер көздері",
+        "pm": ("PM2.5 өлшемдері", "OpenAQ, эталондық станция\nнемесе Almaty Air Initiative\nсағаттық қатар"),
+        "wx": ("Ауа райы болжамы", "Open-Meteo: жел,\nтемпература, ылғалдылық,\nT850−T2m инверсиясы"),
+        "cams": ("CAMS PM2.5 болжамы", "Open-Meteo Air Quality,\nғаламдық модель ~45 км"),
+        "aq": ("aqicn", "аудандар бойынша ағымдағы\nмәндер (болжамсыз)"),
+        "train_lane": "Оқыту · python src/train.py",
+        "s": [("1. Жүктеу", "download.py\nөлшемдер, ауа райы\nжәне CAMS мұрағаты\n2022 жылдан"),
+              ("2. Дайындау", "prepare.py\n08–13 және 13–18\nауысымдары; мақсат:\nPM2.5 > 35,5"),
+              ("3. Белгілер", "features.py\nтек алдыңғы күні\n18:00-ге дейін\nбелгілі деректер"),
+              ("4. Модель", "LightGBM CAMS-ты\nжергілікті деректер\nбойынша түзетеді;\nкалибрлеу, бағдаршам\nшекаралары"),
+              ("Тексеру", "evaluate.py\nкейінге қалдырылған\nжыл: үш базалық\nтәсілмен салыстыру")],
+        "run_lane": "Болжам · streamlit run src/app.py беті",
+        "r": [("Кіріс деректер", "«Онлайн»: сұрау\nкезіндегі API\n«Сақталған кесінді»:\ndata/snapshot/"),
+              ("Болжамды есептеу", "predict.py: 18:00-дегі\nбелгілер → ықтималдық\n→ бағдаршам түсі\n→ 3 SHAP факторы"),
+              ("Бет", "бағдаршам, ықтималдық,\nқарапайым тілмен\nтүсініктеме, 72 сағаттық\nPM2.5, «Модель туралы»"),
+              ("Мектеп", "дене шынықтыру\nсабағы далада\nма, залда ма?\nНорматив емес,\nұсыныс")],
+    },
+}
 
 
 def box(ax, x, y, w, h, title, body, colors, title_size=13, body_size=11):
@@ -48,42 +101,33 @@ def lane(ax, y, h, label, colors):
     ax.text(3.95, y + h - 0.12, label, ha="left", va="top", fontsize=11, fontweight="bold", color=edge)
 
 
-def draw():
+def draw(lang: str = "ru"):
+    t = TEXTS[lang]
     fig, ax = plt.subplots(figsize=(16, 9))
     ax.set_xlim(0, 16)
     ax.set_ylim(0, 9)
     ax.axis("off")
 
-    ax.text(0.3, 8.75, "Ashyq Aspan — как устроено решение", fontsize=20, fontweight="bold",
-            va="top", color=TEXT)
-    ax.text(0.3, 8.22, "Вероятность того, что средний PM2.5 за учебную смену завтра или послезавтра "
-            "превысит 35,5 мкг/м³. Прогноз выпускается в 18:00 накануне.",
-            fontsize=12.5, va="top", color="#444444")
-    ax.plot([10.9, 11.5], [7.78, 7.78], color=SOURCE[1], lw=1.4)
-    ax.text(11.6, 7.78, "архив для обучения", fontsize=10.5, va="center", color="#444444")
-    ax.plot([13.4, 14.0], [7.78, 7.78], color=SOURCE[1], lw=1.2, ls=(0, (3, 3)))
-    ax.text(14.1, 7.78, "свежие данные", fontsize=10.5, va="center", color="#444444")
+    ax.text(0.3, 8.75, t["title"], fontsize=20, fontweight="bold", va="top", color=TEXT)
+    ax.text(0.3, 8.22, t["subtitle"], fontsize=12.5, va="top", color="#444444")
+    lx1, lx2 = t["legend_x"]
+    ax.plot([lx1, lx1 + 0.6], [7.78, 7.78], color=SOURCE[1], lw=1.4)
+    ax.text(lx1 + 0.7, 7.78, t["legend"][0], fontsize=10.5, va="center", color="#444444")
+    ax.plot([lx2, lx2 + 0.6], [7.78, 7.78], color=SOURCE[1], lw=1.2, ls=(0, (3, 3)))
+    ax.text(lx2 + 0.7, 7.78, t["legend"][1], fontsize=10.5, va="center", color="#444444")
 
     # --- Источники
-    ax.text(1.8, 7.7, "Источники данных", ha="center", fontsize=12, fontweight="bold", color=SOURCE[1])
-    pm = box(ax, 0.3, 5.75, 3.0, 1.55, "Измерения PM2.5",
-             "OpenAQ, эталонная станция\nили Almaty Air Initiative\nпочасовой ряд", SOURCE)
-    wx = box(ax, 0.3, 3.85, 3.0, 1.6, "Прогноз погоды",
-             "Open-Meteo: ветер,\nтемпература, влажность,\nинверсия T850−T2m", SOURCE)
-    cams = box(ax, 0.3, 2.1, 3.0, 1.45, "Прогноз CAMS PM2.5",
-               "Open-Meteo Air Quality,\nглобальная модель ~45 км", SOURCE)
-    aq = box(ax, 0.3, 0.45, 3.0, 1.3, "aqicn",
-             "текущие значения\nпо районам (без прогноза)", SOURCE)
+    ax.text(1.8, 7.7, t["sources"], ha="center", fontsize=12, fontweight="bold", color=SOURCE[1])
+    pm = box(ax, 0.3, 5.75, 3.0, 1.55, *t["pm"], SOURCE)
+    wx = box(ax, 0.3, 3.85, 3.0, 1.6, *t["wx"], SOURCE)
+    cams = box(ax, 0.3, 2.1, 3.0, 1.45, *t["cams"], SOURCE)
+    aq = box(ax, 0.3, 0.45, 3.0, 1.3, *t["aq"], SOURCE)
 
     # --- Обучение
-    lane(ax, 4.55, 3.05, "Обучение · python src/train.py", TRAIN)
+    lane(ax, 4.55, 3.05, t["train_lane"], TRAIN)
     w, h, y = 2.15, 2.2, 4.75
     xs = [3.95, 6.3, 8.65, 11.0, 13.35]
-    s1 = box(ax, xs[0], y, w, h, "1. Загрузка", "download.py\nархив измерений,\nпогоды и CAMS\nс 2022 года", TRAIN)
-    s2 = box(ax, xs[1], y, w, h, "2. Подготовка", "prepare.py\nсмены 08–13 и 13–18\nцель: среднее\nPM2.5 > 35,5", TRAIN)
-    s3 = box(ax, xs[2], y, w, h, "3. Признаки", "features.py\nтолько то, что\nизвестно к 18:00\nнакануне", TRAIN)
-    s4 = box(ax, xs[3], y, w, h, "4. Модель", "LightGBM исправляет\nCAMS по местным\nданным; калибровка\nи границы\nсветофора", TRAIN)
-    s5 = box(ax, xs[4], y, w, h, "Проверка", "evaluate.py\nотложенный год\nпротив трёх\nбазовых вариантов", TRAIN)
+    s1, s2, s3, s4, s5 = (box(ax, x, y, w, h, *st, TRAIN) for x, st in zip(xs, t["s"]))
     for a, b in ((s1, s2), (s2, s3), (s3, s4), (s4, s5)):
         arrow(ax, a["r"], b["l"], color=TRAIN[1])
 
@@ -93,17 +137,11 @@ def draw():
     arrow(ax, s5["b"], (art["r"][0], art["r"][1] + 0.15), color=ARTIFACT[1], rad=-0.25)
 
     # --- Прогноз
-    lane(ax, 0.3, 3.0, "Прогноз · страница streamlit run src/app.py", RUN)
+    lane(ax, 0.3, 3.0, t["run_lane"], RUN)
     w2, h2, y2 = 2.75, 2.25, 0.5
     xr = [3.95, 6.95, 9.95, 12.95]
-    r1 = box(ax, xr[0], y2, w2, h2, "Входные данные",
-             "«Онлайн»: API в момент\nзапроса\n«Сохранённый срез»:\ndata/snapshot/", RUN)
-    r2 = box(ax, xr[1], y2, w2, h2, "Расчёт прогноза",
-             "predict.py: те же признаки\nна 18:00 → вероятность\n→ цвет светофора\n→ 3 фактора SHAP", RUN)
-    r3 = box(ax, xr[2], y2, w2, h2, "Страница",
-             "светофор и вероятность,\nобъяснение простыми\nсловами, PM2.5 за 72 ч,\nметрики «О модели»", RUN)
-    u = box(ax, xr[3], y2, w2, h2, "Завуч, учитель",
-            "урок физкультуры\nна улице или\nв помещении?\nРекомендация,\nне норматив", USER)
+    r1, r2, r3 = (box(ax, x, y2, w2, h2, *rt, RUN) for x, rt in zip(xr[:3], t["r"][:3]))
+    u = box(ax, xr[3], y2, w2, h2, *t["r"][3], USER)
     for a, b in ((r1, r2), (r2, r3), (r3, u)):
         arrow(ax, a["r"], b["l"], color=RUN[1])
     arrow(ax, art["b"], r2["t"], color=ARTIFACT[1], rad=0.15)
@@ -120,8 +158,11 @@ def draw():
 
 
 def main():
-    fig = draw()
-    out = ROOT / "docs" / "architecture"
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--lang", choices=list(TEXTS), default="ru")
+    args = p.parse_args()
+    fig = draw(args.lang)
+    out = ROOT / "docs" / ("architecture" if args.lang == "ru" else f"architecture_{args.lang}")
     fig.savefig(out.with_suffix(".png"), dpi=120)
     fig.savefig(out.with_suffix(".svg"))
     plt.close(fig)
