@@ -214,7 +214,7 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
         end = as_of.date()
         hours = download.download_openaq_hours(sensor, end - timedelta(days=history_days), end)
         pm = hours.set_index("time_utc")["pm25"]
-        source = f"OpenAQ, станция {point['location_id']}"
+        source = f"OpenAQ, location {point['location_id']}"
     else:
         raise ValueError(f"Нет онлайн-источника PM2.5 для точки {point['id']}")
 

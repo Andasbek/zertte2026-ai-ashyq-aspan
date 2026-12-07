@@ -164,7 +164,7 @@ const TEXTS = {
                     "тек түсті емес, ықтималдық пен метрикаларды көрсетеміз",
                     "нақты мектептерді «қауіпті» деп атамаймыз"],
            limitsHead: "Шектеулер",
-           limits: ["оқытуда ауа райы болжам мұрағатынан алынды: метрикалар сәл оптимистік болуы мүмкін",
+           limits: [`оқытуда ауа райы мұрағаттан алынды; нақты болжамдарда PR-AUC ${V.chkReal}, 850 гПа-сыз — ${V.chkB}`,
                     `бір нүкте: CAMS-тың 45${NB}км торы аудандарды ажыратпайды`,
                     "өлшемдердің ашық мұрағаты бірнеше күнге кешігеді",
                     "35,5 шекті мәні — AQI бойынша бағдар, ауысымға арналған норматив емес"],
@@ -176,7 +176,7 @@ const TEXTS = {
                  [V.trAuc, "жаңа датчиктегі PR-AUC,\nқайта оқытусыз"]],
            nextHead: "Келесі қадамдар",
            next: ["аудандар бойынша болжам: Алматыда 100-ден астам датчик бар",
-                  "нақты ауа райы болжамдарында тексеру (Previous Runs API)",
+                  "«болжам мен факт» журналы: модель қаншалық дәл болғанын көрсету",
                   "бетті тұрақты сайтқа шығару және дене шынықтыру мұғалімінің пікірі"],
            thanks: "Рахмет!\nСұрақтар?",
            notes: "Модель барлық қарапайым тәсілдерден озады, қыста ластанған ауысымдардың барлығын дерлік табады "
@@ -293,7 +293,7 @@ const TEXTS = {
                     "показываем вероятность и метрики, а не только цвет",
                     "конкретные школы «опасными» не называем"],
            limitsHead: "Ограничения",
-           limits: ["погода при обучении — из архива прогнозов: метрики могут быть чуть оптимистичнее",
+           limits: [`погода при обучении — из архива; на настоящих прогнозах PR-AUC ${V.chkReal}, без 850 гПа — ${V.chkB}`,
                     `одна точка: сетка CAMS 45${NB}км не различает районы`,
                     "открытый архив измерений отстаёт на несколько дней",
                     "порог 35,5 — ориентир по AQI, а не норматив для смены"],
@@ -305,7 +305,7 @@ const TEXTS = {
                  [V.trAuc, "PR-AUC на новом датчике\nбез переобучения"]],
            nextHead: "Что дальше",
            next: ["прогноз по районам: в Алматы больше 100 датчиков AirGradient",
-                  "проверка на настоящих прогнозах погоды (Previous Runs API)",
+                  "журнал «прогноз против факта»: как часто светофор угадывал",
                   "постоянный сайт для школ и отзыв учителя физкультуры"],
            thanks: "Спасибо!\nВопросы?",
            notes: "Модель обходит все простые способы, находит почти все грязные смены зимой и работает на новом "
@@ -333,6 +333,7 @@ function values(M, lang) {
   const info = M.info;
   const tinfo = M.transfer_info;
   const ratio = tinfo.pm_to_cams_ratio_heating;
+  const check = byMethod(M.forecast_check, "year");
   const recallPct = Math.round(ev.h.model.recall * 100);
   return {
     ev, tr, importance: Object.entries(info.feature_importance).slice(0, 8),
@@ -347,6 +348,7 @@ function values(M, lang) {
     trFrom: fmtDate(tinfo.period[0]), trTo: fmtDate(tinfo.period[1]), trN: tr.y.model.n,
     trAuc: num(tr.y.model.pr_auc), trRecallH: num(tr.h.model.recall),
     ratioSensor: num(ratio.airgradient_6175390), ratioStation: num(ratio.openaq_8876),
+    chkReal: num(check.model_real.pr_auc), chkB: num(check.model_b_real.pr_auc),
     table: [
       [num(ev.y.model.pr_auc), num(tr.y.model.pr_auc)],
       [num(ev.y.model.f1), num(tr.y.model.f1)],

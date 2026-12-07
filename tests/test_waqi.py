@@ -56,7 +56,7 @@ def test_waqi_current_parses_and_skips_stations_without_pm25(monkeypatch):
             {"uid": 2, "lat": 43.3, "lon": 76.95, "station": {"name": "Без PM2.5"}},
         ]},
         "feed/@1/": {"status": "ok", "data": {
-            "city": {"name": "Almaty Auezov"}, "iaqi": {"pm25": {"v": 101}},
+            "aqi": 101, "city": {"name": "Almaty Auezov"}, "iaqi": {"pm25": {"v": 101}},
             "time": {"iso": "2026-12-04T14:00:00+05:00"},
             "attributions": [{"name": "Kazhydromet"}, {"name": "World Air Quality Index Project"}]}},
         "feed/@2/": {"status": "ok", "data": {"iaqi": {"pm10": {"v": 40}}, "time": {}}},
@@ -118,3 +118,16 @@ def test_snapshot_without_districts(monkeypatch, tmp_path):
     monkeypatch.setattr(predict, "ROOT", tmp_path)
     predict.save_snapshot(make_inputs(), "p")
     assert predict.load_snapshot("p").districts is None
+
+
+def test_waqi_station_without_data_is_skipped(monkeypatch):
+    """Станция без данных: общий AQI «-» и нулевой PM2.5 — заглушка, а не чистый воздух."""
+    fake_api(monkeypatch, {
+        "feed/@7/": {"status": "ok", "data": {"aqi": "-", "iaqi": {"pm25": {"v": 0}, "pm10": {"v": 0}},
+                                              "time": {"iso": "2026-12-07T08:00:00Z"}}},
+        "feed/@8/": {"status": "ok", "data": {"aqi": 12, "iaqi": {"pm25": {"v": 0}},
+                                              "time": {"iso": "2026-12-07T08:00:00Z"}}},
+    })
+    assert download.waqi_station_pm25(7) is None
+    assert download.waqi_station_pm25(8) is None
+

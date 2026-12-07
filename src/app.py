@@ -263,6 +263,10 @@ with st.expander(t(L, "about")):
         if ratio:
             pairs = ", ".join(f"{k} — {v:.2f}" for k, v in ratio.items() if v is not None)
             st.caption(t(L, "ratio_caption", pairs=pairs))
+    check = [r for r in metrics.get("forecast_check") or [] if r["method"].startswith("model")]
+    if check:
+        st.markdown(t(L, "check_text"))
+        show_metrics_table(check, L)
     fig_dir = path("figures") / ("demo_cams" if demo else "")
     for stem in ("confusion_matrix", "calibration_curve", "feature_importance"):
         # график на языке страницы; если его нет (старая модель) — русский

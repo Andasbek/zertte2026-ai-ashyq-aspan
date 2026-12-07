@@ -341,10 +341,14 @@ def waqi_stations(bbox=None) -> pd.DataFrame:
 
 
 def waqi_station_pm25(uid: int) -> dict | None:
-    """Текущий PM2.5 станции: время (UTC), AQI и концентрация. None, если PM2.5 нет."""
+    """Текущий PM2.5 станции: время (UTC), AQI и концентрация. None, если PM2.5 нет.
+
+    Станция без данных отдаёт общий AQI «-» и нули во всех загрязнителях — это заглушка,
+    а не чистый воздух, поэтому такие ответы пропускаются.
+    """
     d = _waqi(f"feed/@{uid}/")
     aqi = ((d.get("iaqi") or {}).get("pm25") or {}).get("v")
-    if aqi is None:
+    if aqi is None or not isinstance(d.get("aqi"), (int, float)) or float(aqi) <= 0:
         return None
     t = (d.get("time") or {}).get("iso")
     return {
