@@ -21,6 +21,7 @@
 import argparse
 import json
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
@@ -96,6 +97,15 @@ def traffic_light(proba, thresholds: dict) -> np.ndarray:
     colors[proba >= thresholds["yellow_from"]] = "yellow"
     colors[proba >= thresholds["red_from"]] = "red"
     return colors
+
+
+def warm_up(bundle: dict) -> dict:
+    """Подготовить объяснитель SHAP заранее: на странице это делается один раз при загрузке модели."""
+    import shap
+
+    if "_explainer" not in bundle:
+        bundle["_explainer"] = shap.TreeExplainer(bundle["model"])
+    return bundle
 
 
 def shap_values(bundle: dict, X: pd.DataFrame) -> np.ndarray:
@@ -198,32 +208,37 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
     """Свежие данные из API: PM2.5 за history_days дней, погода и CAMS на 3 дня вперёд."""
     import download
 
+    if not demo_cams and point.get("source") != "openaq":
+        raise ValueError(f"Нет онлайн-источника PM2.5 для точки {point['id']}")
     lat, lon = point["lat"], point["lon"]
-    weather = download.fetch_weather_forecast(lat, lon, past_days=history_days, forecast_days=4)
-    weather = weather.set_index("time_utc")
-    cams = download.fetch_cams_forecast(lat, lon, past_days=history_days, forecast_days=4)
-    cams = cams.set_index("time_utc")
     as_of = pd.Timestamp.now(tz="UTC").floor("h")
 
-    if demo_cams:
-        past = cams[cams.index < as_of]
-        pm, source = past["cams_pm2_5"].rename("pm25"), "ДЕМО: CAMS вместо измерений"
-    elif point.get("source") == "openaq":
-        loc = download.openaq_location(point["location_id"])
-        sensor = download.pm25_sensor_id(loc)
+    def pm_hours() -> pd.DataFrame:
+        sensor = download.pm25_sensor_for_location(point["location_id"])
         end = as_of.date()
-        hours = download.download_openaq_hours(sensor, end - timedelta(days=history_days), end)
-        pm = hours.set_index("time_utc")["pm25"]
-        source = f"OpenAQ, location {point['location_id']}"
-    else:
-        raise ValueError(f"Нет онлайн-источника PM2.5 для точки {point['id']}")
+        return download.download_openaq_hours(sensor, end - timedelta(days=history_days), end)
+
+    # Источники независимы — запрашиваем их одновременно: ответ определяет самый медленный
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_weather = pool.submit(download.fetch_weather_forecast, lat, lon, history_days, 4)
+        f_cams = pool.submit(download.fetch_cams_forecast, lat, lon, history_days, 4)
+        f_pm = None if demo_cams else pool.submit(pm_hours)
+        f_districts = pool.submit(download.waqi_current)
+        weather = f_weather.result().set_index("time_utc")
+        cams = f_cams.result().set_index("time_utc")
+        if demo_cams:
+            pm = cams[cams.index < as_of]["cams_pm2_5"].rename("pm25")
+            source = "ДЕМО: CAMS вместо измерений"
+        else:
+            pm = f_pm.result().set_index("time_utc")["pm25"]
+            source = f"OpenAQ, location {point['location_id']}"
+        meta, districts = {}, None
+        try:
+            districts = f_districts.result()
+        except Exception as exc:  # noqa: BLE001 — районы необязательны, прогноз от них не зависит
+            meta["districts_error"] = str(exc)
 
     pm.index.name = "time_utc"
-    meta, districts = {}, None
-    try:
-        districts = download.waqi_current()
-    except Exception as exc:  # noqa: BLE001 — районы необязательны, прогноз от них не зависит
-        meta["districts_error"] = str(exc)
     return InputData(pm, weather, cams, as_of, "online", source, demo_cams, meta, districts)
 
 

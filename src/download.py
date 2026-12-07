@@ -19,6 +19,7 @@ import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 
 import pandas as pd
 import requests
@@ -158,6 +159,12 @@ def pm25_sensor_id(location: dict) -> int:
         if sensor["parameter"]["name"] == "pm25":
             return sensor["id"]
     raise ValueError(f"У станции {location['id']} нет сенсора pm25")
+
+
+@lru_cache(maxsize=64)
+def pm25_sensor_for_location(location_id: int) -> int:
+    """Номер сенсора PM2.5 точки OpenAQ. Он не меняется, поэтому запрашивается один раз за запуск."""
+    return pm25_sensor_id(openaq_location(location_id))
 
 
 def find_openaq_stations(bbox=ALMATY_BBOX) -> pd.DataFrame:
@@ -364,15 +371,18 @@ def waqi_station_pm25(uid: int) -> dict | None:
 def waqi_current(bbox=None) -> pd.DataFrame:
     """Текущий PM2.5 всех станций aqicn в Алматы, свежие сверху."""
     stations = waqi_stations(bbox)
-    rows = []
-    for st in stations.itertuples():
+
+    def one(st):
         try:
-            r = waqi_station_pm25(st.uid)
+            return st, waqi_station_pm25(st.uid)
         except (requests.RequestException, RuntimeError) as exc:
             print(f"  aqicn: станция {st.uid} пропущена ({exc})")
-            continue
-        if r:
-            rows.append({**r, "lat": st.lat, "lon": st.lon, "name": r["name"] or st.name})
+            return st, None
+
+    # станции запрашиваются параллельно: по одной это занимало около 2 секунд
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(one, stations.itertuples()))
+    rows = [{**r, "lat": st.lat, "lon": st.lon, "name": r["name"] or st.name} for st, r in results if r]
     cols = ["uid", "name", "lat", "lon", "time_utc", "pm25_aqi", "pm25_ugm3", "attribution"]
     df = pd.DataFrame(rows, columns=cols)
     return df.sort_values("time_utc", ascending=False, na_position="last").reset_index(drop=True)

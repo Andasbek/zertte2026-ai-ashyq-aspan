@@ -6,18 +6,21 @@
 Запуск: streamlit run src/app.py
 """
 import json
+import os
 import sys
+import time
 from pathlib import Path
 
 import altair as alt
 import pandas as pd
 import streamlit as st
+from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from config import load_config, path  # noqa: E402
+from config import ROOT, load_config, path  # noqa: E402
 from i18n import DEFAULT_LANG, LANGS, figure_file, point_name, source_label, t  # noqa: E402
 from predict import (describe_factor, forecast, get_inputs, load_bundle, model_path,  # noqa: E402
-                     pm_age_hours, snapshot_dir, target_options)
+                     pm_age_hours, snapshot_dir, target_options, warm_up)
 from prepare import local_tz  # noqa: E402
 
 cfg = load_config()
@@ -25,6 +28,11 @@ THRESHOLD = cfg["target"]["threshold_ugm3"]
 COLOR_HEX = {"green": "#2e7d32", "yellow": "#f9a825", "red": "#c62828"}
 
 st.set_page_config(page_title="Ashyq Aspan", page_icon="🌫️", layout="centered")
+
+# Ключи — из .env локально или из Secrets на Streamlit Cloud (они попадают в переменные окружения).
+# С ключом OpenAQ страница по умолчанию открывается в онлайн-режиме.
+load_dotenv(ROOT / ".env")
+HAS_KEYS = bool(os.getenv("OPENAQ_API_KEY"))
 
 
 # ------------------------------------------------------------------------- загрузка
@@ -35,7 +43,7 @@ def real_artifacts_exist(point_id: str) -> bool:
 
 @st.cache_resource(show_spinner=False)
 def cached_bundle(demo: bool):
-    return load_bundle(demo)
+    return warm_up(load_bundle(demo))  # SHAP готовится один раз, а не при каждом прогнозе
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -106,19 +114,28 @@ with st.sidebar:
     point = points_by_id[st.selectbox(t(L, "point"), list(points_by_id),
                                       format_func=lambda pid: point_name(points_by_id[pid], L))]
     mode = st.radio(t(L, "data"), ["snapshot", "online"], format_func=lambda m: t(L, f"mode_{m}"),
-                    help=t(L, "mode_help"))
+                    help=t(L, "mode_help"), index=1 if HAS_KEYS else 0)
 
 demo = not real_artifacts_exist(point["id"])
 if demo:
     st.warning(t(L, "demo_warning"))
 
+started = time.perf_counter()
 try:
-    with st.spinner(t(L, "loading")):
-        if mode == "online":
-            data = cached_online(point["id"], demo)
-        else:
-            data = cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
     bundle = cached_bundle(demo)
+    with st.spinner(t(L, "loading")):
+        try:
+            if mode == "online":
+                data = cached_online(point["id"], demo)
+            else:
+                data = cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
+        except Exception as exc:  # noqa: BLE001 — сбой онлайн-источника не должен ронять страницу
+            if mode != "online":
+                raise
+            # честный запасной вариант: прогноз по сохранённому срезу, режим подписан как «срез»
+            st.warning(t(L, "online_failed", exc=exc))
+            mode = "snapshot"
+            data = cached_snapshot(point["id"], demo, snapshot_version(point["id"], demo))
 except Exception as exc:  # noqa: BLE001 — показываем любую ошибку загрузки понятным текстом
     st.error(t(L, "load_error", mode=t(L, f"mode_{mode}").lower(), exc=exc))
     if mode == "online":
@@ -165,6 +182,7 @@ if not choice["available"]:
 
 with st.spinner(t(L, "computing")):
     pred, X = forecast(bundle, data, choice["date"], shift)
+elapsed = time.perf_counter() - started
 
 color_name, advice = t(L, "colors")[pred.color]
 header = t(L, "card_header", date=choice["date"].strftime("%d.%m.%Y"), shift=shift_labels[shift].lower())
@@ -179,6 +197,7 @@ th = bundle["thresholds"]
 st.caption(t(L, "issued", when=fmt_local(pred.issue_time_utc), h=pred.horizon, y=f"{th['yellow_from']:.0%}",
              r=f"{th['red_from']:.0%}"))
 st.caption(t(L, "disclaimer"))
+st.caption(t(L, "response_time", s=f"{elapsed:.1f}"))
 
 st.subheader(t(L, "why_header"))
 for name, value, contribution in pred.top_factors:
