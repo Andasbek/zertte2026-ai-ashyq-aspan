@@ -22,6 +22,7 @@ from i18n import DEFAULT_LANG, LANGS, figure_file, point_name, source_label, t  
 from predict import (describe_factor, forecast, get_inputs, load_bundle, model_path,  # noqa: E402
                      pm_age_hours, snapshot_dir, target_options, warm_up)
 from prepare import local_tz  # noqa: E402
+from recent import load_recent, summarize  # noqa: E402
 
 cfg = load_config()
 THRESHOLD = cfg["target"]["threshold_ugm3"]
@@ -236,6 +237,89 @@ now_local = pd.Timestamp(data.as_of_utc).tz_convert(local_tz()).tz_localize(None
 now_rule = alt.Chart(pd.DataFrame({"x": [now_local]})).mark_rule(color="grey").encode(x="x:T")
 st.altair_chart(lines + rule + now_rule, use_container_width=True)
 st.caption(t(L, "chart_caption", thr=THRESHOLD))
+
+# ------------------------------------------------------ как модель угадывала последние дни
+
+
+@st.cache_data(show_spinner=False)
+def cached_recent(point_id: str, version: float):
+    return load_recent(point_id)
+
+
+def recent_version(point_id: str) -> float:
+    f = snapshot_dir(point_id) / "recent.csv"
+    return f.stat().st_mtime if f.exists() else 0.0
+
+
+recent = None if demo else cached_recent(point["id"], recent_version(point["id"]))
+if recent is not None:
+    rt, rmeta = recent
+    days = rmeta.get("days", rt["date"].nunique())
+    st.subheader(t(L, "recent_header", days=days))
+    sm = summarize(rt)
+    c1, c2, c3 = st.columns(3)
+    c1.metric(t(L, "recent_m_caught"), t(L, "recent_of", a=sm["caught"] + sm["warned"], b=sm["dirty"]),
+              help=t(L, "recent_m_caught_help"))
+    c2.metric(t(L, "recent_m_missed"), t(L, "recent_of", a=sm["missed"], b=sm["dirty"]),
+              help=t(L, "recent_m_missed_help"))
+    c3.metric(t(L, "recent_m_false"), t(L, "recent_of", a=sm["false_alarm"], b=sm["clean"]),
+              help=t(L, "recent_m_false_help"))
+
+    color_names = {c: t(L, "colors")[c][0].split(" ", 1)[-1] for c in COLOR_HEX}
+    outcome_names = t(L, "outcomes")
+    shift_short = {name: t(L, f"recent_shift_{name}") for name in cfg["shifts"]}
+    cd = rt.assign(
+        day=rt["date"].dt.strftime("%d.%m"),
+        shift_label=rt["shift"].map(shift_short),
+        forecast=rt["color"].map(color_names),
+        proba_text=[fmt_proba(p, L) for p in rt["probability"]],
+        fact=rt["pm25_mean"].round(0),
+        outcome_text=rt["outcome"].map(outcome_names),
+        fact_mark=[t(L, "recent_fact_dirty") if e == 1 else (t(L, "recent_fact_nodata") if pd.isna(e) else None)
+                   for e in rt["exceeded"]],
+    )
+    days_order = list(dict.fromkeys(cd["day"]))
+    shift_order = list(shift_short.values())
+    base = alt.Chart(cd).encode(
+        x=alt.X("day:O", sort=days_order, title=None,
+                axis=alt.Axis(labelAngle=0, labelOverlap=True, ticks=False, domain=False)),
+        y=alt.Y("shift_label:N", sort=shift_order, title=None, axis=alt.Axis(ticks=False, domain=False)),
+    ).properties(height=alt.Step(34))
+    tooltip = [alt.Tooltip("day:O", title=t(L, "col_date")), alt.Tooltip("shift_label:N", title=t(L, "shift")),
+               alt.Tooltip("forecast:N", title=t(L, "col_forecast")),
+               alt.Tooltip("proba_text:N", title=t(L, "col_probability")),
+               alt.Tooltip("fact:Q", title=t(L, "col_fact")), alt.Tooltip("outcome_text:N", title=t(L, "col_outcome"))]
+    cells = base.mark_rect(cornerRadius=4, stroke="white", strokeWidth=2).encode(
+        color=alt.Color("forecast:N", title=t(L, "recent_legend_forecast"),
+                        scale=alt.Scale(domain=[color_names[c] for c in COLOR_HEX], range=list(COLOR_HEX.values())),
+                        legend=alt.Legend(orient="bottom", labelLimit=300)),
+        tooltip=tooltip,
+    )
+    # «нет данных» — только если такие смены есть, иначе в легенде пустой пункт
+    fact_domain, fact_shapes, fact_colors = [t(L, "recent_fact_dirty")], ["circle"], ["#212121"]
+    if rt["exceeded"].isna().any():
+        fact_domain, fact_shapes, fact_colors = (fact_domain + [t(L, "recent_fact_nodata")],
+                                                 fact_shapes + ["cross"], fact_colors + ["#757575"])
+    marks = base.transform_filter("datum.fact_mark != null").mark_point(filled=True, size=70, opacity=1).encode(
+        shape=alt.Shape("fact_mark:N", title=t(L, "recent_legend_fact"),
+                        scale=alt.Scale(domain=fact_domain, range=fact_shapes),
+                        legend=alt.Legend(orient="bottom", labelLimit=300)),
+        color=alt.Color("fact_mark:N", scale=alt.Scale(domain=fact_domain, range=fact_colors),
+                        legend=None),
+        stroke=alt.value("white"), strokeWidth=alt.value(1.5),
+        tooltip=tooltip,
+    )
+    st.altair_chart((cells + marks).resolve_scale(color="independent"),
+                    use_container_width=True)
+    when = fmt_local(pd.Timestamp(rmeta["as_of_utc"])) if rmeta.get("as_of_utc") else "—"
+    st.caption(t(L, "recent_caption", thr=THRESHOLD, when=when))
+    with st.expander(t(L, "recent_table")):
+        st.dataframe(cd.rename(columns={"day": t(L, "col_date"), "shift_label": t(L, "shift"),
+                                        "forecast": t(L, "col_forecast"), "proba_text": t(L, "col_probability"),
+                                        "fact": t(L, "col_fact"), "outcome_text": t(L, "col_outcome")})
+                     [[t(L, "col_date"), t(L, "shift"), t(L, "col_forecast"), t(L, "col_probability"),
+                       t(L, "col_fact"), t(L, "col_outcome")]],
+                     hide_index=True, use_container_width=True)
 
 # --------------------------------------------------------- текущие значения по районам
 
