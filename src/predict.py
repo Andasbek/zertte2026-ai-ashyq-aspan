@@ -17,9 +17,12 @@
                                                         # срез из открытых архивов, без ключей
     python src/predict.py --make-snapshot --demo-cams   # демо-срез: CAMS вместо измерений
     python src/predict.py --date 2026-12-11 --shift first [--online] [--demo-cams]
+    python src/predict.py --check-snapshot --point airgradient_6175390
+                                                        # годится ли срез для демо (вечерний, свежий)
 """
 import argparse
 import json
+import sys
 import warnings
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -318,6 +321,34 @@ def load_snapshot(point_id: str, demo_cams: bool = False) -> InputData:
                      "snapshot", meta["pm_source"], meta.get("demo_cams", False), meta, districts)
 
 
+def check_snapshot(data: InputData) -> list[str]:
+    """Почему срез не годится для демо; пустой список — годится.
+
+    Годный срез снят после 18:00 по Алматы (доступны «завтра» и «послезавтра»),
+    по настоящим измерениям, со свежим PM2.5 и с прогнозами погоды и CAMS
+    до конца второй смены послезавтра.
+    """
+    from prepare import local_tz
+
+    cfg = load_config()
+    problems = []
+    if data.demo_cams:
+        problems.append("демо-срез: CAMS вместо измерений")
+    age, max_age = pm_age_hours(data), cfg["forecast"]["max_pm_age_hours"]
+    if age > max_age:
+        problems.append(f"последнее измерение PM2.5 старше {max_age} ч ({age:.0f} ч)")
+    options = target_options(data.as_of_utc)
+    if not all(o["available"] for o in options):
+        problems.append("срез снят до 18:00 по Алматы: доступен только прогноз на завтра")
+    last_shift_end = max(int(str(s["end"]).split(":")[0]) for s in cfg["shifts"].values())
+    need = (pd.Timestamp(options[-1]["date"]).tz_localize(local_tz())
+            + pd.Timedelta(hours=last_shift_end)).tz_convert("UTC") - pd.Timedelta(hours=1)
+    for name, frame in (("погоды", data.weather), ("CAMS", data.cams)):
+        if frame.empty or frame.index.max() < need:
+            problems.append(f"прогноз {name} не покрывает вторую смену {options[-1]['date']}")
+    return problems
+
+
 def get_inputs(point: dict, mode: str, demo_cams: bool = False) -> InputData:
     if mode == "online":
         return fetch_online(point, demo_cams)
@@ -357,10 +388,13 @@ def main():
     p.add_argument("--point", help="id точки из config.yaml; по умолчанию все")
     p.add_argument("--online", action="store_true", help="данные из API вместо среза")
     p.add_argument("--demo-cams", action="store_true")
+    p.add_argument("--check-snapshot", action="store_true",
+                   help="проверить, годится ли сохранённый срез для демо; код выхода 1, если нет")
     p.add_argument("--date", type=date.fromisoformat)
     p.add_argument("--shift", choices=list(load_config()["shifts"]), default="first")
     args = p.parse_args()
 
+    failed = False
     for point in load_config()["points"]:
         if args.point and point["id"] != args.point:
             continue
@@ -368,6 +402,14 @@ def main():
         if args.make_snapshot:
             data = fetch_archive(point, args.as_of) if args.from_archive else fetch_online(point, args.demo_cams)
             save_snapshot(data, point["id"])
+            continue
+        if args.check_snapshot:
+            data = load_snapshot(point["id"], args.demo_cams)
+            problems = check_snapshot(data)
+            print(f"  срез на {data.as_of_utc}: " + ("годится" if not problems else "НЕ годится"))
+            for msg in problems:
+                print(f"   - {msg}")
+            failed = failed or bool(problems)
             continue
         data = get_inputs(point, "online" if args.online else "snapshot", args.demo_cams)
         bundle = load_bundle(args.demo_cams)
@@ -379,6 +421,8 @@ def main():
         print(f"  вероятность превышения {pred.probability:.0%}, светофор: {pred.color}")
         for f in pred.top_factors:
             print(f"   - {describe_factor(*f)}")
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

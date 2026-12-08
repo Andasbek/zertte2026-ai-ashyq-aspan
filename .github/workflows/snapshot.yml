@@ -1,0 +1,62 @@
+name: snapshot
+
+# Каждый вечер снимает живой срез датчика AirGradient 6175390 и коммитит его в main.
+# Тогда страница (и Streamlit Cloud, который пересобирается после push) всегда открывается
+# со срезом, где доступен прогноз на завтра и послезавтра.
+# Нужны секреты репозитория OPENAQ_API_KEY и WAQI_TOKEN (Settings → Secrets and variables → Actions).
+# Расписание GitHub срабатывает только в ветке по умолчанию и может опаздывать на 5–30 минут.
+
+on:
+  schedule:
+    - cron: "5 13 * * *"   # 18:05 по Алматы (UTC+5)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POINT: airgradient_6175390
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+      - name: Снять живой срез
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          WAQI_TOKEN: ${{ secrets.WAQI_TOKEN }}
+        run: |
+          if [ -z "$OPENAQ_API_KEY" ]; then
+            echo "::error::Нет секрета OPENAQ_API_KEY — добавьте его в Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          if [ -z "$WAQI_TOKEN" ]; then
+            echo "::warning::Нет секрета WAQI_TOKEN — срез будет без значений по районам"
+          fi
+          python src/predict.py --make-snapshot --point "$POINT"
+      - name: Проверить срез (после 18:00, свежий PM2.5, прогнозы на послезавтра)
+        run: python src/predict.py --check-snapshot --point "$POINT"
+      - name: Прогноз по новому срезу считается
+        run: python src/predict.py --point "$POINT" --shift first
+      - name: Закоммитить срез
+        run: |
+          git add "data/snapshot/$POINT"
+          if git diff --cached --quiet; then
+            echo "Срез не изменился"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Автосрез датчика $POINT на $(TZ=Asia/Almaty date '+%d.%m.%Y %H:%M') по Алматы"
+          git push

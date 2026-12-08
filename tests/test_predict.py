@@ -106,3 +106,35 @@ def test_forecast_rejects_unsupported_horizon():
     data = InputData(pm[pm.index <= as_of], weather, cams, as_of, "snapshot", "test")
     with pytest.raises(ValueError):
         forecast(bundle, data, date(2026, 12, 12), "first")
+
+
+# ---------------------------------------------------------------- проверка среза для автосреза
+
+def snapshot_at(local_time: str, pm_lag_hours: int = 1, weather_until: str = "2026-12-14"):
+    from predict import check_snapshot
+    pm, weather, cams = synthetic_inputs()
+    as_of = almaty(local_time)
+    pm = pm[pm.index <= as_of - pd.Timedelta(hours=pm_lag_hours)]
+    weather = weather[weather.index < pd.Timestamp(weather_until, tz="UTC")]
+    cams = cams[cams.index < pd.Timestamp(weather_until, tz="UTC")]
+    return check_snapshot(InputData(pm, weather, cams, as_of, "snapshot", "test"))
+
+
+def test_check_snapshot_evening_is_fine():
+    assert snapshot_at("2026-12-09 18:00") == []
+
+
+def test_check_snapshot_before_18_rejected():
+    problems = snapshot_at("2026-12-09 13:00")
+    assert len(problems) == 1 and "до 18:00" in problems[0]
+
+
+def test_check_snapshot_stale_pm_rejected():
+    problems = snapshot_at("2026-12-09 18:00", pm_lag_hours=10)
+    assert len(problems) == 1 and "PM2.5" in problems[0]
+
+
+def test_check_snapshot_short_weather_rejected():
+    # прогноз погоды и CAMS кончается раньше второй смены 11.12
+    problems = snapshot_at("2026-12-09 18:00", weather_until="2026-12-11 06:00")
+    assert len(problems) == 2 and all("11" in p for p in problems)

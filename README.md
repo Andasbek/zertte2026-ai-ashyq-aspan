@@ -134,11 +134,15 @@ python src/predict.py --make-snapshot --from-archive --point airgradient_6175390
                                                       # срез из открытых архивов, без ключей
 python src/predict.py --make-snapshot                 # срез из живых API (нужен ключ OpenAQ, лучше после 18:00)
 python src/predict.py --date 2026-12-11 --shift first # прогноз в консоли по срезу
+python src/predict.py --check-snapshot --point airgradient_6175390
+                                                      # годится ли срез для демо
 python src/train.py                                   # переобучение, до 5 минут
 python -m pytest                                      # тесты
 ```
 
 По умолчанию страница открывает точку «кардиоцентр» — датчик AirGradient 6175390 — со срезом, снятым через API на 07.12.2026 13:00: свежие измерения, прогнозы погоды и CAMS, текущие значения по районам. Срез без ключей можно собрать из открытых архивов (`--from-archive`), но архив OpenAQ отстаёт на несколько дней, и даты прогноза в таком срезе уже прошедшие — об этом есть подпись на странице. Для точки 8876 настоящего среза нет, и она открывается в демо-режиме (CAMS вместо измерений) с плашкой вверху.
+
+Срез обновляется сам: задача GitHub Actions `.github/workflows/snapshot.yml` каждый вечер в 18:05 по Алматы снимает живой срез, проверяет его (`--check-snapshot`) и коммитит в `main`. Для этого нужны секреты репозитория `OPENAQ_API_KEY` и `WAQI_TOKEN`, подробности — в [demo/README.md](demo/README.md).
 
 ## Демо
 - Онлайн-демо: TODO — ссылка на Streamlit Community Cloud. Как выложить, описано в [demo/README.md](demo/README.md).
