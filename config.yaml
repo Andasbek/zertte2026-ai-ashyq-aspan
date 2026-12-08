@@ -1,0 +1,87 @@
+# Настройки проекта. Порог и смены — допущения, меняются здесь без правки кода.
+
+timezone: Asia/Almaty   # UTC+6 до 01.03.2024, UTC+5 после; не заменять на фиксированный сдвиг
+
+target:
+  threshold_ugm3: 35.5          # начало категории AQI «вредно для чувствительных групп» (EPA, 2024)
+  min_hours_per_shift: 4        # смена учитывается, если есть >= 4 из 5 часовых значений
+
+shifts:
+  first:  {start: "08:00", end: "13:00"}
+  second: {start: "13:00", end: "18:00"}
+
+forecast:
+  issue_time: "18:00"           # момент выпуска; признаки — только то, что известно к этому часу
+  horizons_days: [1, 2]
+  max_pm_age_hours: 6           # старше — предупреждаем, что история PM2.5 неполная
+
+features:
+  night: {start: "21:00", end: "06:00"}       # ночь перед целевой датой
+  heating_period: {start: "10-15", end: "04-15"}  # отопительный период в Алматы (признак)
+  pm_last_max_age_hours: 3                    # «последнее значение» не старше 3 часов
+
+cleaning:
+  min_valid: 0.0                # отрицательные значения удаляются
+  max_valid: 1000.0             # значения выше — сбой датчика
+  max_interp_gap_hours: 2       # пропуски до 2 часов подряд интерполируются
+
+split:
+  test_months: 12               # последние 12 месяцев ряда, с полным отопительным сезоном
+  cv_splits: 5                  # TimeSeriesSplit на более ранних данных
+  heating_season_months: [11, 12, 1, 2, 3]
+
+# Границы светофора подбирает train.py на валидации (out-of-fold) и сохраняет
+# в models/model.joblib и models/metrics.json.
+traffic_light:
+  target_recall: 0.80           # красный: находим не меньше 80 % грязных смен
+  yellow_recall: 0.95           # жёлтый и красный вместе: не меньше 95 %
+
+model:
+  random_state: 42
+  # Пограничный слой есть в архиве прогнозов только с 2024-09: без него на тесте
+  # то же качество (PR-AUC 0.90, F1 0.85, 05.12.2026), а модель не зависит от признака,
+  # которого нет в большей части обучения.
+  exclude_features: [w_boundary_layer_height, night_boundary_layer_height]
+  # Небольшая сетка: полное переобучение должно укладываться в 5 минут
+  param_grid:
+    num_leaves: [7, 15, 31]
+    learning_rate: [0.03, 0.08]
+    min_child_samples: [20, 50]
+  n_estimators_max: 1000
+  early_stopping_rounds: 50
+
+# aqicn: только текущие значения по районам, без прогноза (истории в API нет)
+waqi:
+  bbox: [43.10, 76.70, 43.40, 77.10]   # lat1, lon1, lat2, lon2 — Алматы
+  aqi_breakpoints: epa_2024            # таблица для пересчёта AQI -> мкг/м³ (epa_2024 | epa_2012)
+  max_age_hours: 3                     # старше — показываем как устаревшее
+
+# Точки. role: train — на ней обучается и проверяется модель;
+# serve — точка прогноза на странице (модель переносится с train-точки).
+# Первая точка открывается на странице по умолчанию.
+points:
+  - id: airgradient_6175390
+    name: "Алматы, кардиоцентр (датчик AirGradient, ~250 м от станции 8876)"
+    name_kk: "Алматы, кардиоорталық (AirGradient датчигі, 8876 станциясынан ~250 м)"
+    source: openaq
+    location_id: 6175390   # AirGradient, данные с 23.12.2025
+    lat: 43.2536
+    lon: 76.9283
+    role: serve
+  - id: openaq_8876
+    name: "Алматы, эталонная станция (OpenAQ 8876, данные до 14.11.2025)"
+    name_kk: "Алматы, эталондық станция (OpenAQ 8876, деректер 14.11.2025 дейін)"
+    source: openaq
+    location_id: 8876
+    lat: 43.252855   # координаты из архива OpenAQ
+    lon: 76.93118
+    role: train
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  sample: data/sample
+  snapshot: data/snapshot
+  model: models/model.joblib
+  metrics: models/metrics.json
+  figures: docs/figures

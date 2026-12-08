@@ -1,0 +1,9 @@
+{
+  "as_of_utc": "2026-12-07T08:00:00+00:00",
+  "created_at_utc": "2026-12-07T08:43:47+00:00",
+  "pm_source": "OpenAQ, location 6175390",
+  "demo_cams": false,
+  "weather_source": "Open-Meteo Forecast API",
+  "cams_source": "Open-Meteo Air Quality API (CAMS)",
+  "districts_source": "aqicn.org (World Air Quality Index)"
+}
