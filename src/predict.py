@@ -402,6 +402,13 @@ def main():
         if args.make_snapshot:
             data = fetch_archive(point, args.as_of) if args.from_archive else fetch_online(point, args.demo_cams)
             save_snapshot(data, point["id"])
+            if not args.from_archive and not args.demo_cams:
+                # блок «Как модель угадывала последние 30 дней»; его сбой срез не отменяет
+                try:
+                    from recent import make_recent
+                    make_recent(point)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  ВНИМАНИЕ: последние 30 дней не пересчитаны: {exc}")
             continue
         if args.check_snapshot:
             data = load_snapshot(point["id"], args.demo_cams)
