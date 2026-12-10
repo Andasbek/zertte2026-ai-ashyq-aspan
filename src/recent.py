@@ -77,35 +77,35 @@ def summarize(table: pd.DataFrame) -> dict:
     }
 
 
-def fetch_inputs(point: dict, days: int = 30):
+def fetch_inputs(point: dict, days: int = 30, as_of: pd.Timestamp | None = None):
     """PM2.5 из OpenAQ и погода с CAMS из Open-Meteo за days дней плюс неделя истории для признаков."""
     from concurrent.futures import ThreadPoolExecutor
 
     import download
 
     span = days + 9  # 7 дней скользящего среднего + выпуск накануне + запас
-    as_of = pd.Timestamp.now(tz="UTC").floor("h")
+    as_of = pd.Timestamp.now(tz="UTC").floor("h") if as_of is None else pd.Timestamp(as_of)
 
     def pm_hours():
         sensor = download.pm25_sensor_for_location(point["location_id"])
-        end = as_of.date()
-        return download.download_openaq_hours(sensor, end - timedelta(days=span), end)
+        end = pd.Timestamp.now(tz="UTC").date()
+        return download.download_openaq_hours(sensor, end - timedelta(days=span + 1), end)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         f_pm = pool.submit(pm_hours)
-        f_w = pool.submit(download.fetch_weather_forecast, point["lat"], point["lon"], span, 1)
-        f_c = pool.submit(download.fetch_cams_forecast, point["lat"], point["lon"], span, 1)
+        f_w = pool.submit(download.fetch_weather_forecast, point["lat"], point["lon"], span + 1, 1)
+        f_c = pool.submit(download.fetch_cams_forecast, point["lat"], point["lon"], span + 1, 1)
         pm = f_pm.result().set_index("time_utc")["pm25"]
         weather = f_w.result().set_index("time_utc")
         cams = f_c.result().set_index("time_utc")
     return pm, weather, cams, as_of
 
 
-def make_recent(point: dict, days: int = 30) -> pd.DataFrame:
-    """Посчитать и сохранить recent.csv в папку среза точки."""
+def make_recent(point: dict, days: int = 30, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Посчитать и сохранить recent.csv в папку среза точки; as_of — момент данных (по умолчанию сейчас)."""
     from predict import load_bundle, snapshot_dir
 
-    pm, weather, cams, as_of = fetch_inputs(point, days)
+    pm, weather, cams, as_of = fetch_inputs(point, days, as_of)
     table = recent_check(load_bundle(), pm, weather, cams, as_of, days)
     out = snapshot_dir(point["id"])
     out.mkdir(parents=True, exist_ok=True)
