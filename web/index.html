@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ashyq Aspan</title>
+  <meta name="description" content="Прогноз смога для уроков физкультуры на улице в Алматы">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23ffb300'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="mood-none">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Ashyq Aspan">
+      <svg class="sun" viewBox="0 0 64 64" aria-hidden="true">
+        <g class="rays">
+          <line x1="32" y1="4" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="60"/>
+          <line x1="4" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="60" y2="32"/>
+          <line x1="12" y1="12" x2="17.5" y2="17.5"/><line x1="46.5" y1="46.5" x2="52" y2="52"/>
+          <line x1="12" y1="52" x2="17.5" y2="46.5"/><line x1="46.5" y1="17.5" x2="52" y2="12"/>
+        </g>
+        <circle cx="32" cy="32" r="13"/>
+      </svg>
+      <span>Ashyq Aspan</span>
+    </a>
+    <div class="controls">
+      <label class="select">
+        <span class="sr-only" data-t="point"></span>
+        <select id="point"></select>
+      </label>
+      <div class="seg" id="mode" role="radiogroup"></div>
+      <div class="seg seg-small" id="lang" role="radiogroup" aria-label="Тіл / Язык"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero reveal">
+      <p class="lead" id="lead"></p>
+      <p class="info" id="info"></p>
+      <div id="notices"></div>
+    </section>
+
+    <section class="grid-forecast">
+      <article class="card forecast reveal" id="forecastCard" aria-live="polite">
+        <div class="pickers">
+          <div class="picker">
+            <span class="picker-label" data-t="day"></span>
+            <div class="seg" id="day" role="radiogroup"></div>
+          </div>
+          <div class="picker">
+            <span class="picker-label" data-t="shift"></span>
+            <div class="seg" id="shift" role="radiogroup"></div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">
+          <div class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="track" cx="60" cy="60" r="52"/>
+              <circle class="arc" id="gaugeArc" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="gauge-text">
+              <span class="gauge-value" id="gaugeValue">—</span>
+              <span class="gauge-caption" id="gaugeCaption"></span>
+            </div>
+          </div>
+          <div class="verdict-text">
+            <div class="lamp" aria-hidden="true"><i class="l-red"></i><i class="l-yellow"></i><i class="l-green"></i></div>
+            <h2 id="colorName">…</h2>
+            <p class="advice" id="advice"></p>
+            <p class="card-date" id="cardDate"></p>
+          </div>
+        </div>
+        <div class="unavailable" id="unavailable" hidden></div>
+        <details class="fine">
+          <summary data-t="how_to_read"></summary>
+          <p id="issued"></p>
+        </details>
+        <p class="disclaimer" id="disclaimer"></p>
+      </article>
+
+      <aside class="stats reveal">
+        <div class="stat">
+          <span class="stat-label" id="pmNowLabel"></span>
+          <span class="stat-value"><b id="pmNow">—</b> <small>мкг/м³</small></span>
+          <span class="stat-note" id="pmNowTime"></span>
+          <div class="meter"><span id="pmNowBar"></span><i class="meter-thr"></i></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label" data-t="pm_24h"></span>
+          <span class="stat-value"><b id="pm24">—</b> <small>мкг/м³</small></span>
+          <div class="meter"><span id="pm24Bar"></span><i class="meter-thr"></i></div>
+        </div>
+        <div class="stat stat-time">
+          <span class="stat-label" data-t="speed"></span>
+          <span class="stat-value"><b id="elapsed">—</b> <small data-t="sec"></small></span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card reveal">
+      <h3 data-t="why_header"></h3>
+      <ul class="factors" id="factors"></ul>
+      <p class="caption" data-t="why_caption"></p>
+    </section>
+
+    <section class="card reveal">
+      <h3 data-t="chart_header"></h3>
+      <div class="chart" id="chart"></div>
+      <div class="legend" id="chartLegend"></div>
+      <p class="caption" id="chartCaption"></p>
+    </section>
+
+    <section class="card reveal" id="recentSection" hidden>
+      <h3 id="recentHeader"></h3>
+      <div class="counters" id="counters"></div>
+      <div class="strip-wrap"><div class="strip" id="strip"></div></div>
+      <div class="legend" id="recentLegend"></div>
+      <p class="caption" id="recentCaption"></p>
+      <details class="fine">
+        <summary data-t="recent_table"></summary>
+        <div class="table-wrap"><table id="recentTable"></table></div>
+      </details>
+    </section>
+
+    <section class="card reveal">
+      <h3 data-t="districts_header"></h3>
+      <div class="districts" id="districts"></div>
+      <p class="caption" id="districtsCaption"></p>
+    </section>
+
+    <section class="card reveal">
+      <details class="model">
+        <summary><h3 data-t="about"></h3></summary>
+        <div id="model"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="loader" id="loader"><div class="loader-sun"></div></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
