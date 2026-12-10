@@ -19,6 +19,8 @@
     python src/predict.py --date 2026-12-11 --shift first [--online] [--demo-cams]
     python src/predict.py --check-snapshot --point airgradient_6175390
                                                         # годится ли срез для демо (вечерний, свежий)
+    python src/predict.py --make-snapshot --release --point airgradient_6175390
+                                                        # срез на последний выпуск 18:00 (для автосреза)
 """
 import argparse
 import json
@@ -207,14 +209,26 @@ def snapshot_dir(point_id: str, demo_cams: bool = False):
     return path("snapshot") / (f"{point_id}_demo_cams" if demo_cams else point_id)
 
 
-def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -> InputData:
-    """Свежие данные из API: PM2.5 за history_days дней, погода и CAMS на 3 дня вперёд."""
+def release_as_of(now_utc: pd.Timestamp | None = None) -> pd.Timestamp:
+    """Момент последнего выпуска — последнее наступившее 18:00 по Алматы (UTC)."""
+    now_utc = pd.Timestamp.now(tz="UTC") if now_utc is None else pd.Timestamp(now_utc)
+    return issue_time_for(now_utc.floor("h"))
+
+
+def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10,
+                 as_of: pd.Timestamp | None = None) -> InputData:
+    """Свежие данные из API: PM2.5 за history_days дней, погода и CAMS на 3 дня вперёд.
+
+    as_of — момент данных; по умолчанию текущий час. Для среза на момент выпуска
+    (release_as_of) измерения PM2.5 обрезаются этим моментом, а прогнозы погоды и CAMS
+    берутся последние доступные.
+    """
     import download
 
     if not demo_cams and point.get("source") != "openaq":
         raise ValueError(f"Нет онлайн-источника PM2.5 для точки {point['id']}")
     lat, lon = point["lat"], point["lon"]
-    as_of = pd.Timestamp.now(tz="UTC").floor("h")
+    as_of = pd.Timestamp.now(tz="UTC").floor("h") if as_of is None else pd.Timestamp(as_of)
 
     def pm_hours() -> pd.DataFrame:
         sensor = download.pm25_sensor_for_location(point["location_id"])
@@ -223,8 +237,8 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
 
     # Источники независимы — запрашиваем их одновременно: ответ определяет самый медленный
     with ThreadPoolExecutor(max_workers=4) as pool:
-        f_weather = pool.submit(download.fetch_weather_forecast, lat, lon, history_days, 4)
-        f_cams = pool.submit(download.fetch_cams_forecast, lat, lon, history_days, 4)
+        f_weather = pool.submit(download.fetch_weather_forecast, lat, lon, history_days + 1, 4)
+        f_cams = pool.submit(download.fetch_cams_forecast, lat, lon, history_days + 1, 4)
         f_pm = None if demo_cams else pool.submit(pm_hours)
         f_districts = pool.submit(download.waqi_current)
         weather = f_weather.result().set_index("time_utc")
@@ -234,6 +248,7 @@ def fetch_online(point: dict, demo_cams: bool = False, history_days: int = 10) -
             source = "ДЕМО: CAMS вместо измерений"
         else:
             pm = f_pm.result().set_index("time_utc")["pm25"]
+            pm = pm[pm.index < as_of]  # только измерения, известные к моменту данных
             source = f"OpenAQ, location {point['location_id']}"
         meta, districts = {}, None
         try:
@@ -302,6 +317,14 @@ def save_snapshot(data: InputData, point_id: str):
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"  срез сохранён в {out.relative_to(ROOT)} на {data.as_of_utc}")
+
+
+def snapshot_as_of(point_id: str, demo_cams: bool = False) -> pd.Timestamp | None:
+    """Момент данных сохранённого среза или None, если среза нет."""
+    meta_file = snapshot_dir(point_id, demo_cams) / "meta.json"
+    if not meta_file.exists():
+        return None
+    return pd.Timestamp(json.loads(meta_file.read_text(encoding="utf-8"))["as_of_utc"])
 
 
 def load_snapshot(point_id: str, demo_cams: bool = False) -> InputData:
@@ -388,6 +411,9 @@ def main():
     p.add_argument("--point", help="id точки из config.yaml; по умолчанию все")
     p.add_argument("--online", action="store_true", help="данные из API вместо среза")
     p.add_argument("--demo-cams", action="store_true")
+    p.add_argument("--release", action="store_true",
+                   help="для --make-snapshot: срез на последний выпуск 18:00 по Алматы; "
+                        "если срез на этот выпуск уже есть, ничего не делать")
     p.add_argument("--check-snapshot", action="store_true",
                    help="проверить, годится ли сохранённый срез для демо; код выхода 1, если нет")
     p.add_argument("--date", type=date.fromisoformat)
@@ -400,13 +426,20 @@ def main():
             continue
         print(f"== {point['id']}" + (" [ДЕМО: CAMS вместо измерений]" if args.demo_cams else ""))
         if args.make_snapshot:
-            data = fetch_archive(point, args.as_of) if args.from_archive else fetch_online(point, args.demo_cams)
+            as_of = None
+            if args.release:
+                as_of = release_as_of()
+                if snapshot_as_of(point["id"], args.demo_cams) == as_of:
+                    print(f"  срез на выпуск {as_of} уже есть — пропускаю")
+                    continue
+            data = fetch_archive(point, args.as_of) if args.from_archive else \
+                fetch_online(point, args.demo_cams, as_of=as_of)
             save_snapshot(data, point["id"])
             if not args.from_archive and not args.demo_cams:
                 # блок «Как модель угадывала последние 30 дней»; его сбой срез не отменяет
                 try:
                     from recent import make_recent
-                    make_recent(point)
+                    make_recent(point, as_of=as_of)
                 except Exception as exc:  # noqa: BLE001
                     print(f"  ВНИМАНИЕ: последние 30 дней не пересчитаны: {exc}")
             continue
