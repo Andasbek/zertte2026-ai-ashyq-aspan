@@ -1,5 +1,6 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-11 16:03:45+00:00,49.0,8.8,Citizen Science project sensor.community; World Air Quality Index Project
--464161,Жунисова улица,43.218,76.79,2026-12-11 15:59:19+00:00,29.0,5.2,Citizen Science project sensor.community; World Air Quality Index Project
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-11 15:48:02+00:00,62.0,15.0,Gaia realtime air quality monitoring network; World Air Quality Index Project
--520300,Abay avenue,43.226,76.862,2026-12-11 15:02:44+00:00,44.0,7.9,Citizen Science project sensor.community; World Air Quality Index Project
+-572143,Navoi,43.197819050850285,76.88850673561348,2026-12-13 00:52:51+00:00,99.0,34.9,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-370492,Dostyk Avenue,43.24740500169,76.95690894212,2026-12-13 00:44:57+00:00,64.0,16.1,Citizen Science project sensor.community; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-13 00:44:17+00:00,24.0,4.3,Citizen Science project sensor.community; World Air Quality Index Project
+-520300,Abay avenue,43.226,76.862,2026-12-13 00:42:44+00:00,109.0,38.7,Citizen Science project sensor.community; World Air Quality Index Project
+-464161,Жунисова улица,43.218,76.79,2026-12-13 00:30:52+00:00,68.0,18.2,Citizen Science project sensor.community; World Air Quality Index Project
