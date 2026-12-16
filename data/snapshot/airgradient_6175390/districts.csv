@@ -1,9 +1,11 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--1348123,Alma Garden,43.18569,76.9515,2026-12-16 00:52:30+00:00,15.0,2.7,Gaia realtime air quality monitoring network; World Air Quality Index Project
--414163,almaty,43.22683,76.86243,2026-12-16 00:52:15+00:00,54.0,10.7,AirNet - aiqcn.org - waqi.info; World Air Quality Index Project
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-16 00:52:05+00:00,31.0,5.6,Gaia realtime air quality monitoring network; World Air Quality Index Project
--464161,Жунисова улица,43.218,76.79,2026-12-16 00:44:09+00:00,35.0,6.3,Citizen Science project sensor.community; World Air Quality Index Project
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-16 00:44:04+00:00,61.0,14.5,Citizen Science project sensor.community; World Air Quality Index Project
--517447,"Жетісу ауданы, аум. Жетісу ауданының ""Құлагер""ықшам ауданы",43.3007925,76.925219444444,2026-12-16 00:00:00+00:00,41.0,7.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
--517417,"Шаңырақ 2 шағын ауданы, Жанқожа батыр көш.26",43.298601388889,76.851854444444,2026-12-16 00:00:00+00:00,10.0,1.8,Қазгидромет - Kazhydromet; World Air Quality Index Project
--517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-16 00:00:00+00:00,28.0,5.0,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-1348123,Alma Garden,43.18569,76.9515,2026-12-16 21:29:29+00:00,53.0,10.2,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-572143,Navoi,43.197819050850285,76.88850673561348,2026-12-16 21:28:46+00:00,133.0,48.5,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-16 21:24:25+00:00,110.0,39.2,Citizen Science project sensor.community; World Air Quality Index Project
+-370492,Dostyk Avenue,43.24740500169,76.95690894212,2026-12-16 21:23:55+00:00,52.0,9.6,Citizen Science project sensor.community; World Air Quality Index Project
+-520300,Abay avenue,43.226,76.862,2026-12-16 21:22:44+00:00,91.0,30.6,Citizen Science project sensor.community; World Air Quality Index Project
+-464161,Жунисова улица,43.218,76.79,2026-12-16 21:20:15+00:00,55.0,11.2,Citizen Science project sensor.community; World Air Quality Index Project
+-517447,"Жетісу ауданы, аум. Жетісу ауданының ""Құлагер""ықшам ауданы",43.3007925,76.925219444444,2026-12-16 21:00:00+00:00,59.0,13.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517417,"Шаңырақ 2 шағын ауданы, Жанқожа батыр көш.26",43.298601388889,76.851854444444,2026-12-16 21:00:00+00:00,8.0,1.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517411,"Р. Зорге көшесі, 14",43.338122222222,76.952136111111,2026-12-16 21:00:00+00:00,3.0,0.5,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-16 21:00:00+00:00,61.0,14.5,Қазгидромет - Kazhydromet; World Air Quality Index Project
