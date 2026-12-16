@@ -1,7 +1,9 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-15 03:10:41+00:00,99.0,34.9,Gaia realtime air quality monitoring network; World Air Quality Index Project
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-15 03:09:24+00:00,118.0,42.4,Citizen Science project sensor.community; World Air Quality Index Project
--370492,Dostyk Avenue,43.24740500169,76.95690894212,2026-12-15 03:08:46+00:00,67.0,17.7,Citizen Science project sensor.community; World Air Quality Index Project
--520300,Abay avenue,43.226,76.862,2026-12-15 03:07:44+00:00,66.0,17.2,Citizen Science project sensor.community; World Air Quality Index Project
--519415, Ерменсай Шие үйі. №3,43.177869444444,76.918204722222,2026-12-15 02:00:00+00:00,6.0,1.1,Қазгидромет - Kazhydromet; World Air Quality Index Project
--517657,"Розыбакиева, 270",43.214014722222,76.893050833333,2026-12-15 02:00:00+00:00,1.0,0.2,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-1348123,Alma Garden,43.18569,76.9515,2026-12-16 00:52:30+00:00,15.0,2.7,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-414163,almaty,43.22683,76.86243,2026-12-16 00:52:15+00:00,54.0,10.7,AirNet - aiqcn.org - waqi.info; World Air Quality Index Project
+-572143,Navoi,43.197819050850285,76.88850673561348,2026-12-16 00:52:05+00:00,31.0,5.6,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-464161,Жунисова улица,43.218,76.79,2026-12-16 00:44:09+00:00,35.0,6.3,Citizen Science project sensor.community; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-16 00:44:04+00:00,61.0,14.5,Citizen Science project sensor.community; World Air Quality Index Project
+-517447,"Жетісу ауданы, аум. Жетісу ауданының ""Құлагер""ықшам ауданы",43.3007925,76.925219444444,2026-12-16 00:00:00+00:00,41.0,7.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517417,"Шаңырақ 2 шағын ауданы, Жанқожа батыр көш.26",43.298601388889,76.851854444444,2026-12-16 00:00:00+00:00,10.0,1.8,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-16 00:00:00+00:00,28.0,5.0,Қазгидромет - Kazhydromet; World Air Quality Index Project
