@@ -1,8 +1,6 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-18 16:31:14+00:00,148.0,54.6,Gaia realtime air quality monitoring network; World Air Quality Index Project
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-18 16:28:53+00:00,134.0,48.9,Citizen Science project sensor.community; World Air Quality Index Project
--520300,Abay avenue,43.226,76.862,2026-12-18 16:27:44+00:00,77.0,23.1,Citizen Science project sensor.community; World Air Quality Index Project
--1348123,Alma Garden,43.18569,76.9515,2026-12-18 16:17:59+00:00,88.0,29.0,Gaia realtime air quality monitoring network; World Air Quality Index Project
--517447,"Жетісу ауданы, аум. Жетісу ауданының ""Құлагер""ықшам ауданы",43.3007925,76.925219444444,2026-12-18 15:00:00+00:00,70.0,19.3,Қазгидромет - Kazhydromet; World Air Quality Index Project
--517417,"Шаңырақ 2 шағын ауданы, Жанқожа батыр көш.26",43.298601388889,76.851854444444,2026-12-18 15:00:00+00:00,8.0,1.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
--517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-18 15:00:00+00:00,83.0,26.3,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-414163,almaty,43.22683,76.86243,2026-12-19 12:52:16+00:00,69.0,18.8,AirNet - aiqcn.org - waqi.info; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-19 12:51:44+00:00,47.0,8.5,Citizen Science project sensor.community; World Air Quality Index Project
+-572143,Navoi,43.197819050850285,76.88850673561348,2026-12-19 12:49:49+00:00,155.0,61.2,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-19 12:00:00+00:00,122.0,44.0,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-1348123,Alma Garden,43.18569,76.9515,2026-12-19 10:24:28+00:00,69.0,18.8,Gaia realtime air quality monitoring network; World Air Quality Index Project
