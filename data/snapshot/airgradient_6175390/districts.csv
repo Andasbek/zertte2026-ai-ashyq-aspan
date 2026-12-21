@@ -1,4 +1,4 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--414163,almaty,43.22683,76.86243,2026-12-20 15:52:15+00:00,92.0,31.1,AirNet - aiqcn.org - waqi.info; World Air Quality Index Project
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-20 15:50:40+00:00,188.0,108.3,Gaia realtime air quality monitoring network; World Air Quality Index Project
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-20 15:46:38+00:00,177.0,92.6,Citizen Science project sensor.community; World Air Quality Index Project
+-572143,Navoi,43.197819050850285,76.88850673561348,2026-12-21 16:34:10+00:00,78.0,23.6,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-1348123,Alma Garden,43.18569,76.9515,2026-12-21 16:34:04+00:00,151.0,55.5,Gaia realtime air quality monitoring network; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-21 16:27:48+00:00,150.0,55.4,Citizen Science project sensor.community; World Air Quality Index Project
