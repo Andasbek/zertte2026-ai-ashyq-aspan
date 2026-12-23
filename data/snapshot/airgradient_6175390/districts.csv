@@ -1,7 +1,9 @@
 uid,name,lat,lon,time_utc,pm25_aqi,pm25_ugm3,attribution
--1348123,Alma Garden,43.18569,76.9515,2026-12-22 16:25:17+00:00,64.0,16.1,Gaia realtime air quality monitoring network; World Air Quality Index Project
--572143,Navoi,43.197819050850285,76.88850673561348,2026-12-22 16:24:56+00:00,36.0,6.5,Gaia realtime air quality monitoring network; World Air Quality Index Project
--520300,Abay avenue,43.226,76.862,2026-12-22 15:57:45+00:00,26.0,4.7,Citizen Science project sensor.community; World Air Quality Index Project
--3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-22 15:57:15+00:00,55.0,11.2,Citizen Science project sensor.community; World Air Quality Index Project
--370492,Dostyk Avenue,43.24740500169,76.95690894212,2026-12-22 15:56:21+00:00,31.0,5.6,Citizen Science project sensor.community; World Air Quality Index Project
--519415, Ерменсай Шие үйі. №3,43.177869444444,76.918204722222,2026-12-22 15:00:00+00:00,2.0,0.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-3068059,улица Коктем (Аскартау м-н),43.20256963946,76.93344712257,2026-12-23 19:08:11+00:00,184.0,102.6,Citizen Science project sensor.community; World Air Quality Index Project
+-370492,Dostyk Avenue,43.24740500169,76.95690894212,2026-12-23 19:07:49+00:00,93.0,31.6,Citizen Science project sensor.community; World Air Quality Index Project
+-520300,Abay avenue,43.226,76.862,2026-12-23 19:07:45+00:00,155.0,61.2,Citizen Science project sensor.community; World Air Quality Index Project
+-517465,"Ахметов көшесі, 50",43.3637,77.004377222222,2026-12-23 19:00:00+00:00,144.0,53.0,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517411,"Р. Зорге көшесі, 14",43.338122222222,76.952136111111,2026-12-23 19:00:00+00:00,2.0,0.4,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517447,"Жетісу ауданы, аум. Жетісу ауданының ""Құлагер""ықшам ауданы",43.3007925,76.925219444444,2026-12-23 19:00:00+00:00,103.0,36.3,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-519415, Ерменсай Шие үйі. №3,43.177869444444,76.918204722222,2026-12-23 19:00:00+00:00,1.0,0.2,Қазгидромет - Kazhydromet; World Air Quality Index Project
+-517417,"Шаңырақ 2 шағын ауданы, Жанқожа батыр көш.26",43.298601388889,76.851854444444,2026-12-23 19:00:00+00:00,9.0,1.6,Қазгидромет - Kazhydromet; World Air Quality Index Project
