@@ -1,6 +1,4 @@
 date,shift,probability,color,pm25_mean,exceeded,outcome
-2026-12-02,first,0.4461538461538462,yellow,50.62,1,warned
-2026-12-02,second,0.002663115845539281,green,53.06,1,missed
 2026-12-03,first,0.002663115845539281,green,20.94,0,clean_ok
 2026-12-03,second,0.022222222222222223,green,12.46,0,clean_ok
 2026-12-04,first,0.4627327162334981,yellow,48.040000000000006,1,warned
@@ -59,3 +57,5 @@ date,shift,probability,color,pm25_mean,exceeded,outcome
 2026-12-30,second,1.0,red,78.66,1,caught
 2026-12-31,first,1.0,red,122.0,1,caught
 2026-12-31,second,1.0,red,138.2,1,caught
+2027-01-01,first,1.0,red,151.4,1,caught
+2027-01-01,second,1.0,red,125.4,1,caught
